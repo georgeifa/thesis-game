@@ -423,17 +423,38 @@ public class Enemy : PoolableObject, IDamagable
     /// </summary>
     private void ReactToDamage()
     {
-        if (behavior == null || !hasDamageSource) return;
+        if (!hasDamageSource) return;
+        InvestigateAt(lastDamageSource);
+    }
 
-        // Already engaged: it knows where the player is. Interrupting a chase
-        // to investigate the place the shot came from would be a downgrade.
+    // Heard a gunshot or an explosion. Same reaction as being shot from out of
+    // view - go and look where it came from.
+    public void HearNoise(Vector3 where)
+    {
+        if (IsDead) return;
+        InvestigateAt(where);
+    }
+
+    private void InvestigateAt(Vector3 where)
+    {
+        if (behavior == null) return;
+
+        // Already fighting: it knows where the player is, so a noise shouldn't
+        // pull it off the chase.
         if (CurrentState == AIState.Chase
             || CurrentState == AIState.Attack
             || CurrentState == AIState.UsingSkill)
             return;
 
-        behavior.SetVariableValue(BB_LastKnownPosition, lastDamageSource);
+        behavior.SetVariableValue(BB_LastKnownPosition, where);
         behavior.SetVariableValue(BB_AIState, AIState.Investigate);
+    }
+
+    // The map dropped back to Covert. Clears the flag the alert call sets.
+    public void StandDown()
+    {
+        if (behavior == null || IsDead) return;
+        behavior.SetVariableValue(BB_Alerted, false);
     }
 
     #endregion

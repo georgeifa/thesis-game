@@ -14,6 +14,7 @@ public class Grenade : MonoBehaviour
     public int Damage;
     public float StaggerForce = 35f;
 
+    [SerializeField] float noiseRadius = 50f;
     public float BlastRadius;
     [System.NonSerialized] public ObjectPool BlastVFXPool;
     [System.NonSerialized] public ExplosionScriptableObject ExplosionConfig;
@@ -97,6 +98,8 @@ public class Grenade : MonoBehaviour
 
             // Fire the pooled VFX + decal at our position.
         SpawnBlastVFX();
+
+        AlertState.MakeNoise(transform.position, noiseRadius, loud: true);
 
         // Damage every unique IDamagable in the blast radius (multi-target).
         Collider[] colliders = new Collider[16];

@@ -72,14 +72,23 @@ public class GarrisonManager : MonoBehaviour
         if (debugRefillKey && Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame)
             RefillAllNow();
 
-        // TODO day 2: skip refilling while AlertState is Engaged. The Director
-        // owns spawning from that point, and this would double up on the player.
+        // While Engaged the Director owns spawning - refilling posts as well
+        // would double up on the player.
+        bool engaged = AlertState.Current == AlertTier.Engaged;
 
         float now = Time.time;
 
         foreach (Slot s in slots)
         {
             if (IsAlive(s))
+            {
+                s.refillAt = -1f;
+                continue;
+            }
+
+            // Reset rather than pause the clock, so posts don't all refill on
+            // the same frame the moment the fight ends.
+            if (engaged)
             {
                 s.refillAt = -1f;
                 continue;

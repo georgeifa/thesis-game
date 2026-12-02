@@ -15,6 +15,7 @@ MonoBehaviour:
   ImpactType: {fileID: 11400000, guid: 1309607f79aad264d8b1a66dafdeaebd, type: 2}
   Type: 1
   Name: AR
+  noiseRadius: 1
   GunPrefab: {fileID: 779918907432351797, guid: 42d03bda482c47743ba968b1f25a2198, type: 3}
   DroppedMagPrefab: {fileID: 1142805415186994014, guid: 3fa81c880cfff2042a7bb6824afe1fba, type: 3}
   droppedMagLifetime: 3

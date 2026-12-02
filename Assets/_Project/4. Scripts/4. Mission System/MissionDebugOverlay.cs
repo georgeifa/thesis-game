@@ -39,6 +39,10 @@ public class MissionDebugOverlay : MonoBehaviour
                         $"   clock {Format(m.TimeLeft)}" +
                         $"   extraction {(m.ExtractionOpen ? "OPEN" : "locked")}", style);
 
+        AlertState a = AlertState.Instance;
+        if (a != null)
+            GUILayout.Label($"ALERT  {a.Tier}   {a.TimeSinceActivity:0}s since activity", style);
+
         string prompt = interactor != null ? interactor.CurrentPrompt : null;
         GUILayout.Label(prompt != null ? $"[E]  {prompt}" : "<i>(nothing in range)</i>", style);
 

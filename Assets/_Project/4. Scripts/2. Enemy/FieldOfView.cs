@@ -126,7 +126,12 @@ public class FieldOfView : MonoBehaviour
             targetMask,
             DetectionAngle,
             obstructionMask,
-            (result) => playerDetected = result));
+            (result) =>
+            {
+                playerDetected = result;
+                if (result && playerRef != null)
+                    AlertState.ReportSighting(playerRef.transform.position);
+            }));
     }
 
     public void StopRoutine()

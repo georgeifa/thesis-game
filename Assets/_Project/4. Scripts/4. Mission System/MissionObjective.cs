@@ -33,6 +33,12 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
     [Tooltip("Fires once when this completes. The bomb hooks its detonation here.")]
     public UnityEvent onCompleted;
 
+    [Header("Noise")]
+    [Tooltip("How loud starting this is. Covert = silent.")]
+    public AlertTier alertOnActivate = AlertTier.Covert;
+    [Tooltip("How loud finishing this is.")]
+    public AlertTier alertOnComplete = AlertTier.Covert;
+
     public ObjectiveState State { get; private set; } = ObjectiveState.Dormant;
     public float TimeLeft { get; private set; }
 
@@ -104,6 +110,8 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
         State = ObjectiveState.Active;
         TimeLeft = timeLimit;
         OnActivate();
+        
+        AlertState.Raise(alertOnActivate, Centre);
     }
 
     protected virtual void OnActivate() { }
@@ -115,6 +123,8 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
         State = ObjectiveState.Completed;
         TimeLeft = 0f;
         OnResolved();
+
+        AlertState.Raise(alertOnComplete, Centre);
 
         // Last, so whatever this triggers sees an objective that's already
         // settled. The bomb's blast can kill the player and the objective

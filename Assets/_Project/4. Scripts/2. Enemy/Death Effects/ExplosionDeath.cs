@@ -32,6 +32,8 @@ public class ExplosionDeath : DeathScriptableObject
     public int Damage = 40;
     [Tooltip("Blast radius.")]
     public float Radius = 3f;
+    [Tooltip("Noise radius of the blast.")]
+    public float NoiseRadius = 50f;
     [Tooltip("Fuse: seconds between death and detonation. This is the player's " +
              "window to get clear, so it has to be long enough to react to. The " +
              "enemy's death particle plays for the whole fuse as the telegraph.")]
@@ -120,6 +122,9 @@ public class ExplosionDeath : DeathScriptableObject
 
         // ── Detonation ───────────────────────────────────────────────────
         PoolableObject vfx = SpawnExplosion(enemy.transform.position);
+
+        AlertState.MakeNoise(enemy.transform.position, NoiseRadius, loud: true);
+
         ApplyBlastDamage(enemy.transform.position);
 
         // The bot is consumed by its own blast. Hiding rather than deactivating,

@@ -129,6 +129,10 @@ public class FieldOfView : MonoBehaviour
             (result) =>
             {
                 playerDetected = result;
+
+                // Tell the alert system someone can see the player right now.
+                // It decides what that means - while Covert it means nothing,
+                // because the enemy still has to call it in.
                 if (result && playerRef != null)
                     AlertState.ReportSighting(playerRef.transform.position);
             }));

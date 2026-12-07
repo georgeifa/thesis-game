@@ -57,7 +57,6 @@ public class Enemy : PoolableObject, IDamagable
     public const string BB_Enemy             = "Enemy";
     public const string BB_AIState           = "AI State";
     public const string BB_PlayerDetected    = "Player Detected";
-    public const string BB_Alerted           = "Alerted";
     public const string BB_FollowPlayer      = "Follow Player";
     public const string BB_LastKnownPosition = "Last Known Position";
     public const string BB_SightLostTime     = "Sight Lost Time";
@@ -157,7 +156,7 @@ public class Enemy : PoolableObject, IDamagable
     private Renderer[] renderers;
 
     // Utility-skill cooldown stamp.
-    private float UseTime;
+    private float UseTime = -999f;
 
     // Re-entrancy guard: Die() can be reached both from the OnDeath event and
     // directly (DieOnApproach), and dying twice would run the death config twice.
@@ -258,7 +257,7 @@ public class Enemy : PoolableObject, IDamagable
         // ── Per-life values ──────────────────────────────────────────────
         ResetHealth();
         IsUsingSkill    = false;
-        UseTime         = 0f;
+        UseTime         = -999f;
         hasDamageSource = false;
         lastDamageSource = Vector3.zero;
 
@@ -427,17 +426,14 @@ public class Enemy : PoolableObject, IDamagable
         InvestigateAt(lastDamageSource);
     }
 
-    // Heard a gunshot or an explosion. Same reaction as being shot from out of
-    // view - go and look where it came from.
     public void HearNoise(Vector3 where)
     {
-        if (IsDead) return;
         InvestigateAt(where);
     }
 
-    private void InvestigateAt(Vector3 where)
+    public void InvestigateAt(Vector3 where)
     {
-        if (behavior == null) return;
+        if (behavior == null || IsDead) return;
 
         // Already fighting: it knows where the player is, so a noise shouldn't
         // pull it off the chase.
@@ -446,15 +442,10 @@ public class Enemy : PoolableObject, IDamagable
             || CurrentState == AIState.UsingSkill)
             return;
 
+        // Blackboard, not CurrentState - the graph syncs blackboard -> CurrentState
+        // every tick, so writing CurrentState directly gets overwritten next frame.
         behavior.SetVariableValue(BB_LastKnownPosition, where);
         behavior.SetVariableValue(BB_AIState, AIState.Investigate);
-    }
-
-    // The map dropped back to Covert. Clears the flag the alert call sets.
-    public void StandDown()
-    {
-        if (behavior == null || IsDead) return;
-        behavior.SetVariableValue(BB_Alerted, false);
     }
 
     #endregion
@@ -576,6 +567,7 @@ public class Enemy : PoolableObject, IDamagable
         AI_Combat.InterruptAction();
         ReleaseActiveSkillInstance();
         AI_Combat.StopRoutine();          // FOV polling has no business running on a corpse
+        FOV.StopRoutine();                // and neither does the perception loop
         AI_Locomotion.ClearStagger();     // kills the lock, watchdog and recovery coroutines
         HitReaction?.ResetReaction();
 

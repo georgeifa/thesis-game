@@ -174,29 +174,42 @@ public class Gun : MonoBehaviour
         {
             LastShootTime = Time.time;
 
-            RunStats.ReportShotFired(1);
-            AlertState.MakeNoise(References.Muzzle.position, gunData.noiseRadius);
+            bool fired = false;
+
             switch (gunData.ShootConfig.FireMode)
             {
                 case FireMode.FullAuto:
                     FireSingle();
+                    fired = true;
                     break;
 
                 case FireMode.SemiAuto:
-                    if(!wasShootingLastFrame)
+                    if (!wasShootingLastFrame)
+                    {
                         FireSingle();
+                        fired = true;
+                    }
                     break;
 
                 case FireMode.Shotgun:
-                    if(!wasShootingLastFrame)
+                    if (!wasShootingLastFrame)
+                    {
                         FireShotgun();
+                        fired = true;
+                    }
                     break;
             }
+
+            // Only a real shot makes noise. Holding a semi-auto trigger passes
+            // the delay check every interval without firing anything.
+            if (fired)
+                AlertState.MakeNoise(References.Muzzle.position, gunData.noiseRadius);
         }
     }
 
     private void FireSingle()
     {
+        RunStats.ReportShotFired(1);
         ShootSystem.Play();
         gunData.AudioConfig.PlayShootingClip(ShootingAudioSource, CurrentClipAmmo == 1);
 
@@ -230,6 +243,7 @@ public class Gun : MonoBehaviour
 
     private void FireShotgun()
     {
+        RunStats.ReportShotFired(1);
         ShootSystem.Play();
         gunData.AudioConfig.PlayShootingClip(ShootingAudioSource, CurrentClipAmmo == 1);
 

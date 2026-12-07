@@ -1,9 +1,9 @@
 using System.Collections;
-using Unity.Behavior;
 using UnityEngine;
 
 // An enemy that spotted the player calls it in. Plays the alert animation,
-// waits ReactionTime, then raises the alarm and wakes everyone nearby.
+// waits ReactionTime, then raises the alarm and sends everyone nearby to
+// where the player was seen.
 //
 // Kill or stagger the caller during ReactionTime and the call never happens.
 // That's how the player stays hidden.
@@ -18,9 +18,6 @@ public class AlertEnemies : SkillsScriptableObject
 
     public string AlertTrigger = "Alert";
     public int MaxAlerted = 50;
-
-    [Tooltip("Blackboard bool set on every enemy the call reaches.")]
-    public string AlertedVariable = "Alerted";
 
     [System.NonSerialized] private Collider[] alertBuffer;
 
@@ -41,7 +38,8 @@ public class AlertEnemies : SkillsScriptableObject
         // If this gets interrupted, nothing below runs and the alarm never goes out.
         yield return new WaitForSeconds(ReactionTime);
 
-        // The call got through. The caller saw the player, so it knows where they are.
+        // The call got through. The caller saw the player, so it knows where
+        // they WERE - not where they'll be by the time anyone arrives.
         Vector3 seenAt = player != null ? player.transform.position : enemy.transform.position;
         AlertState.Raise(AlertTier.Engaged, seenAt);
 
@@ -50,8 +48,12 @@ public class AlertEnemies : SkillsScriptableObject
 
         for (int i = 0; i < count; i++)
         {
-            if (alertBuffer[i].TryGetComponent(out BehaviorGraphAgent agent))
-                agent.SetVariableValue(AlertedVariable, true);
+            Enemy other = alertBuffer[i].GetComponentInParent<Enemy>();
+
+            // Same route as hearing a gunshot. If they see the player when they
+            // get there, the Re-Aggro monitor takes them into Chase.
+            if (other != null && other != enemy)
+                other.InvestigateAt(seenAt);
 
             // One per frame so a big group doesn't spike a single frame.
             yield return null;

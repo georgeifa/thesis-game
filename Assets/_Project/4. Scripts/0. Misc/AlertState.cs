@@ -119,19 +119,6 @@ public class AlertState : MonoBehaviour
 
         Tier = next;
         lastActivity = Time.time;   // the next decay counts from here
-
-        if (next == AlertTier.Covert) StandDown();
-    }
-
-    // Back to Covert: clear the Alerted flag the alert call set. Before this,
-    // nothing ever cleared it - an enemy alerted at minute one was still
-    // alerted at minute ten.
-    void StandDown()
-    {
-        // TODO day 3: use the live-enemy list instead. This only runs on the
-        // rare drop back to Covert, so a Find is fine for now.
-        foreach (Enemy e in FindObjectsByType<Enemy>())
-            e.StandDown();
     }
 
     void OnDrawGizmos()

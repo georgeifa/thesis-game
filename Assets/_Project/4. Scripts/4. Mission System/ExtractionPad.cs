@@ -147,6 +147,7 @@ public class ExtractionPad : MonoBehaviour, IInteractable
         Apply(PadState.Malfunction);
         Timer = malfunctionTime;
         onCalled?.Invoke();
+        AlertState.Raise(AlertTier.Engaged, transform.position);
     }
 
     void Apply(PadState next)

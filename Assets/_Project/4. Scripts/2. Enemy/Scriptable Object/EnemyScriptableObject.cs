@@ -218,7 +218,6 @@ public class EnemyScriptableObject : ScriptableObject
         enemy.behavior.SetVariableValue(Enemy.BB_FollowPlayer, true);
         enemy.behavior.SetVariableValue(Enemy.BB_AIState, AIState.Idle);
         enemy.behavior.SetVariableValue(Enemy.BB_PlayerDetected, false);
-        enemy.behavior.SetVariableValue(Enemy.BB_Alerted, false);
         enemy.behavior.SetVariableValue(Enemy.BB_SightLostTime, -1f);
         enemy.behavior.SetVariableValue(Enemy.BB_LastKnownPosition, enemy.transform.position);
         enemy.behavior.SetVariableValue(Enemy.BB_SkillToUse, (SkillsScriptableObject)null);

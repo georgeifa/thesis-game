@@ -10,14 +10,11 @@ public partial class CanCallAlarmCondition : Condition
     [SerializeReference] public BlackboardVariable<Enemy> Enemy;
     [SerializeReference] public BlackboardVariable<GameObject> Player;
 
-
-    Enemy enemy;
-
     public override bool IsTrue()
     {
         if(Enemy?.Value == null || Player?.Value == null) return false;
 
-        enemy = Enemy.Value;
+        Enemy enemy = Enemy.Value;
 
         // Only while nobody knows we're here. Once the alarm is up there's
         // no point stopping to shout again.

@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: Enemy Config - Melee Mutant
   m_EditorClassIdentifier: 
   Prefab: {fileID: 7476447826649496181, guid: 91844b8ba8caf3340b02ec9e75c87086, type: 3}
-  Health: 100
+  Health: 5
   walkSpeed: 2
   chaseSpeed: 6
   rotationSpeed: 540
   turnSlowFactor: 0.5
   maxTurnAngle: 45
   StaggerThreshold: 20
+  staggerRecovery: 0.15
+  maxStaggerLockDuration: 2
   degreesPerForce: 8
   maxAngle: 45
   directionJitter: 25
@@ -30,7 +32,8 @@ MonoBehaviour:
   ResetParam: Reset
   HitDirectionParam: HitDirection
   LookingAroundParam: LookingAroundParam
-  UnlockEnemySkillsAfter: 0
+  StaggerTrigger: Stagger
+  AlertTrigger: Alert
   NavMeshAgentConfig: {fileID: 11400000, guid: 8f0a5e0877aa75b46b4d47a18f5b4dcc, type: 2}
   FOVConfig: {fileID: 11400000, guid: 7ac9e8be21e05d348911234a1cbd92c0, type: 2}
   CombatConfig: {fileID: 11400000, guid: 8350e4a8891f8ec43af2a0909dce90b2, type: 2}

@@ -17,12 +17,7 @@ ModelImporter:
     removeConstantScaleCurves: 0
     motionNodeName: 
     animationImportErrors: 
-    animationImportWarnings: "\nClip 'Take 001' has import animation warnings that
-      might lower retargeting quality:\nNote: Activate translation DOF on avatar
-      to improve retargeting quality.\n\t'spine_03' is inbetween humanoid transforms
-      and has rotation animation that will be discarded.\n\t'spine_05' is inbetween
-      humanoid transforms and has rotation animation that will be discarded.\n\t'neck_02'
-      is inbetween humanoid transforms and has rotation animation that will be discarded.\n"
+    animationImportWarnings: 
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
     importAnimatedCustomProperties: 0
@@ -60,8 +55,15 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
-      - time: 0.9931741
-        functionName: CompleteUtillitySkill
+      - time: 0.5337586
+        functionName: OnAlertCallSent
+        data: 
+        objectReferenceParameter: {fileID: 11500000, guid: 4eedf3a76f075fb47a49a4a8dd894422, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.91193616
+        functionName: OnAlertAnimFinished
         data: 
         objectReferenceParameter: {fileID: 11500000, guid: 4eedf3a76f075fb47a49a4a8dd894422, type: 3}
         floatParameter: 0

@@ -2,126 +2,103 @@ using UnityEngine;
 
 public enum AlertTier { Covert, Searching, Engaged }
 
-// How much the enemy force knows about the player, for the whole map.
-//   Covert    - nobody knows you're here
-//   Searching - an alarm went out but they've lost you
-//   Engaged   - they know where you are
-// The Director (day 3) only runs above Covert.
+// One per scene. Holds how much the enemies know about the player.
 public class AlertState : MonoBehaviour
 {
     public static AlertState Instance { get; private set; }
 
-    [Header("Decay")]
-    [Tooltip("Seconds without anyone seeing the player before Engaged drops to Searching.")]
-    [SerializeField] float searchHoldTime = 15f;
-    [Tooltip("Seconds in Searching with nothing happening before it drops back to Covert.")]
-    [SerializeField] float coverTime = 45f;
-
-    [Header("Noise")]
-    [Tooltip("Layer the enemies are on, for finding who heard a noise.")]
-    [SerializeField] LayerMask enemyMask;
+    [SerializeField] private float searchHoldTime = 15f;  // Engaged -> Searching after this long with no news
+    [SerializeField] private float coverTime = 45f;       // Searching -> Covert after this long
+    [SerializeField] private LayerMask enemyMask;
 
     public AlertTier Tier { get; private set; } = AlertTier.Covert;
     public Vector3 LastKnownPosition { get; private set; }
-
-    // Last sighting or alarm. The decay timers count from this.
-    float lastActivity;
     public float TimeSinceActivity => Time.time - lastActivity;
 
-    readonly Collider[] hits = new Collider[32];
-
+    // Safe to call from anywhere, even with no AlertState in the scene
     public static AlertTier Current => Instance != null ? Instance.Tier : AlertTier.Covert;
 
-    void Awake()
+    private float lastActivity;
+    private Collider[] noiseBuffer = new Collider[32]; // TODO: bump if big fights miss enemies
+
+    private void Awake()
     {
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogWarning("Two AlertStates in the scene, removing this one");
+            Destroy(this);
+            return;
+        }
+
         Instance = this;
+        lastActivity = Time.time;
     }
 
-    void OnDestroy()
+    private void OnDestroy()
     {
         if (Instance == this) Instance = null;
     }
 
-    void Update()
+    private void Update()
     {
+        // Calm down one step at a time if nothing happens
         if (Tier == AlertTier.Engaged && TimeSinceActivity > searchHoldTime)
             SetTier(AlertTier.Searching);
         else if (Tier == AlertTier.Searching && TimeSinceActivity > coverTime)
             SetTier(AlertTier.Covert);
     }
 
-    // ---- called from other scripts. Static and null-safe like RunStats, so
-    // ---- a scene without an AlertState just ignores them.
-
-    // Something loud happened. Never lowers the tier.
+    // Objectives, alarm calls, extraction. Only ever goes up.
     public static void Raise(AlertTier tier, Vector3 where)
     {
-        if (Instance != null) Instance.RaiseTo(tier, where);
+        if (Instance == null || tier == AlertTier.Covert) return;
+        Instance.RaiseTo(tier, where);
     }
 
-    // An enemy can see the player right now. Called from FieldOfView.
+    // FOV calls this every check it can see the player.
+    // While covert a sighting alone does nothing - a spotter has to call it in.
     public static void ReportSighting(Vector3 playerPos)
     {
-        if (Instance != null) Instance.Sighted(playerPos);
+        if (Instance == null || Instance.Tier == AlertTier.Covert) return;
+
+        Instance.LastKnownPosition = playerPos;
+        Instance.lastActivity = Time.time;
+
+        if (Instance.Tier == AlertTier.Searching)
+            Instance.SetTier(AlertTier.Engaged);
     }
 
-    // Gunshot or explosion. Enemies in range go and look where the sound came
-    // from - they know where the NOISE was, not where you are. Only explosions
-    // (loud = true) change the tier.
+    // Gunshots, explosions. Enemies in range go and look.
+    // Loud ones also put the whole map on Searching.
     public static void MakeNoise(Vector3 where, float radius, bool loud = false)
     {
-        if (Instance != null && radius > 0f) Instance.Noise(where, radius, loud);
+        if (Instance == null) return;
+
+        int count = Physics.OverlapSphereNonAlloc(where, radius, Instance.noiseBuffer, Instance.enemyMask);
+        for (int i = 0; i < count; i++)
+        {
+            Enemy enemy = Instance.noiseBuffer[i].GetComponentInParent<Enemy>();
+            if (enemy != null) enemy.HearNoise(where);
+        }
+
+        if (loud) Instance.RaiseTo(AlertTier.Searching, where);
     }
 
-    // ----
-
-    void RaiseTo(AlertTier tier, Vector3 where)
+    private void RaiseTo(AlertTier tier, Vector3 where)
     {
-        if (tier == AlertTier.Covert) return;
-
         LastKnownPosition = where;
         lastActivity = Time.time;
 
         if (tier > Tier) SetTier(tier);
     }
 
-    void Sighted(Vector3 playerPos)
+    private void SetTier(AlertTier tier)
     {
-        // While Covert, being seen doesn't do anything by itself - the enemy
-        // that saw you has to call it in, and you can stop that by killing it.
-        // Once they're already looking for you, being seen is enough.
-        if (Tier == AlertTier.Covert) return;
-
-        LastKnownPosition = playerPos;
+        Tier = tier;
         lastActivity = Time.time;
-
-        if (Tier == AlertTier.Searching) SetTier(AlertTier.Engaged);
     }
 
-    void Noise(Vector3 where, float radius, bool loud)
-    {
-        int n = Physics.OverlapSphereNonAlloc(where, radius, hits, enemyMask);
-
-        for (int i = 0; i < n; i++)
-        {
-            Enemy e = hits[i].GetComponentInParent<Enemy>();
-            if (e != null) e.HearNoise(where);
-        }
-
-        if (loud) RaiseTo(AlertTier.Searching, where);
-    }
-
-    void SetTier(AlertTier next)
-    {
-        if (next == Tier) return;
-
-        Debug.Log($"[Alert] {Tier} -> {next}");
-
-        Tier = next;
-        lastActivity = Time.time;   // the next decay counts from here
-    }
-
-    void OnDrawGizmos()
+    private void OnDrawGizmos()
     {
         if (!Application.isPlaying || Tier == AlertTier.Covert) return;
 

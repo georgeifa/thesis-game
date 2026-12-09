@@ -128,6 +128,19 @@ public class Enemy : PoolableObject, IDamagable
 
     #endregion
 
+    #region Inspector — Alert Call
+
+    [Tooltip("Animator bool that holds the alert clip on the Attack layer.")]
+    public string AlertingBool = "Alerting";
+
+    // Set by animation events on the alert clip, read by AlertEnemies.
+    // On the enemy, not the skill asset - the asset is shared by every caller.
+    [HideInInspector] public bool AlertCallSent;
+    [HideInInspector] public bool AlertAnimFinished;
+    public bool IsAlerting { get; private set; }
+
+    #endregion 
+
     #region Inspector — Death
 
     [Space]
@@ -256,7 +269,10 @@ public class Enemy : PoolableObject, IDamagable
 
         // ── Per-life values ──────────────────────────────────────────────
         ResetHealth();
+        AlertCallSent = false;
+        AlertAnimFinished = false;
         IsUsingSkill    = false;
+        IsAlerting = false;
         UseTime         = -999f;
         hasDamageSource = false;
         lastDamageSource = Vector3.zero;
@@ -398,6 +414,7 @@ public class Enemy : PoolableObject, IDamagable
             // Interrupt FIRST: it resets root motion and re-enables the agent,
             // so doing it after the lock would immediately undo the lock.
             AI_Combat.InterruptAction();
+            StopAlertAnim();
             Animator.SetTrigger(StaggerTrigger);
             AI_Locomotion.LockForStagger();
         }
@@ -490,6 +507,36 @@ public class Enemy : PoolableObject, IDamagable
 
     #endregion
 
+    #region Alert Call
+
+    public void StartAlertAnim()
+    {
+        AlertCallSent = false;
+        AlertAnimFinished = false;
+        IsAlerting = true;
+
+        Animator.SetBool(AlertingBool, true);
+        Animator.SetTrigger(AlertTrigger);
+    }
+
+    // Ends the alert clip now. The clip is on the Attack layer, which draws
+    // over death and stagger until it's told to stop.
+    public void StopAlertAnim()
+    {
+        if (!IsAlerting) return;   // enemies without the Alerting param never get here
+
+        IsAlerting = false;
+        Animator.SetBool(AlertingBool, false);
+    }
+
+    // Animation event: the frame the call goes out.
+    public void OnAlertCallSent() => AlertCallSent = true;
+
+    // Animation event: the last frame of the alert clip.
+    public void OnAlertAnimFinished() => AlertAnimFinished = true;
+
+    #endregion 
+    
     #region Skill VFX
     // ────────────────────────────────────────────────────────────────────────
     //  Per-activation state lives HERE and not on the SkillsScriptableObject,
@@ -565,6 +612,7 @@ public class Enemy : PoolableObject, IDamagable
         // InterruptSkill returns without stopping the coroutine that called
         // this method.
         AI_Combat.InterruptAction();
+        StopAlertAnim();          // the alert goes through Enemy.UseSkill, so InterruptAction never reaches it
         ReleaseActiveSkillInstance();
         AI_Combat.StopRoutine();          // FOV polling has no business running on a corpse
         FOV.StopRoutine();                // and neither does the perception loop

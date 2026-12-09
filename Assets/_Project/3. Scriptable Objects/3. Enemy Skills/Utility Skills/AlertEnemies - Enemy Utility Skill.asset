@@ -12,11 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 33ced37c0ffe2f84a8db4a34d460dc38, type: 3}
   m_Name: AlertEnemies - Enemy Utility Skill
   m_EditorClassIdentifier: 
+  skillType: 0
   Cooldown: 10
   Damage: 0
+  StaggerForce: 0
+  Interruptible: 1
   Range: 30
-  isActivating: 0
+  Priority: 1
+  hasSeperateFOV: 0
   TargetLayer:
     serializedVersion: 2
-    m_Bits: 256
-  ReactionTime: 1
+    m_Bits: 320
+  MaxAlerted: 50
+  Watchdog: 4
+  RecoveryTime: 0.15

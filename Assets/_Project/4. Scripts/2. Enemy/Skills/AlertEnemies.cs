@@ -1,73 +1,73 @@
 using System.Collections;
 using UnityEngine;
 
-// An enemy that spotted the player calls it in. Plays the alert animation,
-// waits ReactionTime, then raises the alarm and sends everyone nearby to
-// where the player was seen.
-//
-// Kill or stagger the caller during ReactionTime and the call never happens.
-// That's how the player stays hidden.
 [CreateAssetMenu(fileName = "AlertEnemies", menuName = "Skills/Utility Skills/AlertEnemies")]
 public class AlertEnemies : SkillsScriptableObject
 {
-    [Tooltip("Which layer to search for other enemies.")]
     [SerializeField] private LayerMask TargetLayer;
-
-    [Tooltip("Time between starting the call and it going through. The player's window to stop it.")]
-    public float ReactionTime = 1f;
-
-    public string AlertTrigger = "Alert";
     public int MaxAlerted = 50;
+    public float Watchdog = 4f;        // give up if the animation events never arrive
+    public float RecoveryTime = 0.15f; // small pause after the clip so it doesn't snap into the chase
 
+    // Not saved in the asset, rebuilt on first use
     [System.NonSerialized] private Collider[] alertBuffer;
 
-    public override bool CanUseSkill(Enemy enemy, GameObject player)
-    {
-        // Not calling base - alerting doesn't need the player in range.
-        // The cooldown is handled by Enemy.CanUseSkill.
-        return !enemy.IsUsingSkill;
-    }
+    public override bool CanUseSkill(Enemy enemy, GameObject player) => !enemy.IsUsingSkill;
 
     public override IEnumerator Execute(Enemy enemy, GameObject player)
     {
         if (alertBuffer == null || alertBuffer.Length != MaxAlerted)
             alertBuffer = new Collider[Mathf.Max(1, MaxAlerted)];
 
-        enemy.Animator.SetTrigger(AlertTrigger);
+        enemy.StartAlertAnim();
 
-        // If this gets interrupted, nothing below runs and the alarm never goes out.
-        yield return new WaitForSeconds(ReactionTime);
-
-        // The call got through. The caller saw the player, so it knows where
-        // they WERE - not where they'll be by the time anyone arrives.
-        Vector3 seenAt = player != null ? player.transform.position : enemy.transform.position;
-        AlertState.Raise(AlertTier.Engaged, seenAt);
-
-        int count = Physics.OverlapSphereNonAlloc(
-            enemy.transform.position, Range, alertBuffer, TargetLayer);
-
-        for (int i = 0; i < count; i++)
+        // Wait for the call frame. Dying, getting staggered or timing out cancels it.
+        float giveUpAt = Time.time + Watchdog;
+        while (!enemy.AlertCallSent)
         {
-            Enemy other = alertBuffer[i].GetComponentInParent<Enemy>();
+            if (!enemy.IsAlerting || enemy.IsDead || Time.time > giveUpAt)
+            {
+                if (enemy.IsAlerting && !enemy.IsDead)
+                    Debug.LogWarning($"{name}: no OnAlertCallSent from {enemy.name} - is the event on the clip?");
 
-            // Same route as hearing a gunshot. If they see the player when they
-            // get there, the Re-Aggro monitor takes them into Chase.
-            if (other != null && other != enemy)
-                other.InvestigateAt(seenAt);
-
-            // One per frame so a big group doesn't spike a single frame.
+                enemy.StopAlertAnim();
+                enemy.CompleteUtillitySkill();
+                yield break;
+            }
             yield return null;
         }
 
+        // The call went out
+        Vector3 seenAt = player != null ? player.transform.position : enemy.transform.position;
+        AlertState.Raise(AlertTier.Engaged, seenAt);
+
+        // Nearby enemies go to where the player was, they don't get to know where he is now
+        int count = Physics.OverlapSphereNonAlloc(enemy.transform.position, Range, alertBuffer, TargetLayer);
+        for (int i = 0; i < count; i++)
+        {
+            Enemy other = alertBuffer[i].GetComponentInParent<Enemy>();
+            if (other != null && other != enemy) other.InvestigateAt(seenAt);
+            yield return null;
+        }
+
+        // Let the clip finish so he doesn't slide into the chase
+        giveUpAt = Time.time + Watchdog;
+        while (enemy.IsAlerting && !enemy.AlertAnimFinished && Time.time < giveUpAt)
+            yield return null;
+
+        if (enemy.IsAlerting && RecoveryTime > 0f)
+            yield return new WaitForSeconds(RecoveryTime);
+
+        enemy.StopAlertAnim();
         enemy.CompleteUtillitySkill();
     }
 
     public override void Interrupt(Enemy enemy)
     {
         base.Interrupt(enemy);
+        if (enemy == null) return;
 
-        // Has to happen on every exit, or IsUsingSkill stays true and this
-        // enemy can never call again.
-        if (enemy != null) enemy.CompleteUtillitySkill();
+        enemy.StopAlertAnim();
+        enemy.CompleteUtillitySkill();
     }
 }

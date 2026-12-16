@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1805b8aebc8fceb488dc565eef6af2a8, type: 3}
   m_Name: Enemy Config - Flamethrower Melee Mutant
   m_EditorClassIdentifier: 
+  spawnCost: 2
   Prefab: {fileID: 2876614716546469640, guid: ad40d690d358fd84b88fbb12016b87f0, type: 3}
   Health: 100
   walkSpeed: 2
@@ -19,11 +20,21 @@ MonoBehaviour:
   rotationSpeed: 540
   turnSlowFactor: 0.5
   maxTurnAngle: 45
+  StaggerThreshold: 25
+  staggerRecovery: 0.15
+  maxStaggerLockDuration: 2
+  degreesPerForce: 8
+  maxAngle: 45
+  directionJitter: 25
+  duration: 0.7
   UtilitySkill: {fileID: 0}
   speedParam: Speed
   isMovingParam: IsMoving
   ResetParam: Reset
   HitDirectionParam: HitDirection
+  LookingAroundParam: LookingAroundParam
+  StaggerTrigger: Stagger
+  AlertTrigger: Alert
   NavMeshAgentConfig: {fileID: 11400000, guid: fa131faa1a8d79e43895896c3bda82f9, type: 2}
   FOVConfig: {fileID: 11400000, guid: 23c70d9f0c428fd4587cee76ccae2839, type: 2}
   CombatConfig: {fileID: 11400000, guid: 95d3cd07b4ec727449ad7792c0d3629e, type: 2}

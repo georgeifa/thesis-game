@@ -179,6 +179,12 @@ public class Enemy : PoolableObject, IDamagable
     public int MaxHealth => Health;
     public bool IsDead => isDying || currentHealth <= 0;
 
+    // In a fight with the player right now. One definition, used by
+    // InvestigateAt, the registry and the Director.
+    public bool IsFighting => CurrentState == AIState.Chase
+                           || CurrentState == AIState.Attack
+                           || CurrentState == AIState.UsingSkill;
+
     #endregion
 
     #region Events
@@ -358,6 +364,10 @@ public class Enemy : PoolableObject, IDamagable
 
             RunStats.ReportDamageDealt(damageTaken);
 
+            // Allies nearby saw where that came from - hit OR killed, so a
+            // one-shot kill isn't silent either.
+            AlertState.Shout(this, sourcePosition);
+
             if (currentHealth <= 0)
             {
                 OnDeath?.Invoke();
@@ -454,10 +464,7 @@ public class Enemy : PoolableObject, IDamagable
 
         // Already fighting: it knows where the player is, so a noise shouldn't
         // pull it off the chase.
-        if (CurrentState == AIState.Chase
-            || CurrentState == AIState.Attack
-            || CurrentState == AIState.UsingSkill)
-            return;
+        if (IsFighting) return;
 
         // Blackboard, not CurrentState - the graph syncs blackboard -> CurrentState
         // every tick, so writing CurrentState directly gets overwritten next frame.
@@ -624,7 +631,8 @@ public class Enemy : PoolableObject, IDamagable
 
         currentHealth = 0;
         RunStats.ReportEnemyKilled();
-        MissionManager.ReportEnemyKilled(transform.position);   
+        MissionManager.ReportEnemyKilled(transform.position); 
+        AIDirector.ReportEnemyKilled(transform.position);  
         DeathSO.Die(this, root, deathParticle);
     }
 
@@ -639,6 +647,24 @@ public class Enemy : PoolableObject, IDamagable
 
         foreach (Renderer r in renderers)
             if (r != null) r.enabled = visible;
+    }
+
+        /// <summary>
+    /// Removes a living enemy without killing it - the Director withdrawing
+    /// reinforcements once the map is back to Covert. No kill is reported and
+    /// no death plays. Everything else is OnDisable + ResetForSpawn, the same
+    /// teardown every corpse goes through when it finishes sinking.
+    /// </summary>
+    public void Despawn()
+    {
+        if (IsDead || !gameObject.activeSelf) return;
+
+        StopAlertAnim();
+
+        // Has to happen while still active - see ReleaseActiveSkillInstance.
+        ReleaseActiveSkillInstance();
+
+        gameObject.SetActive(false);
     }
 
     #endregion

@@ -71,6 +71,9 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
     // before the mission starts or after it ends, and the order is fixed.
     public void Tick(float dt)
     {
+        // An active loud objective holds the map's alert level (antenna, defend).
+        if (State == ObjectiveState.Active) AlertState.Sustain(alertOnActivate);
+
         switch (State)
         {
             case ObjectiveState.Locked:
@@ -112,6 +115,7 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
         OnActivate();
         
         AlertState.Raise(alertOnActivate, Centre);
+        AIDirector.ReportProgress();
     }
 
     protected virtual void OnActivate() { }
@@ -125,6 +129,7 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
         OnResolved();
 
         AlertState.Raise(alertOnComplete, Centre);
+        AIDirector.ReportProgress();
 
         // Last, so whatever this triggers sees an objective that's already
         // settled. The bomb's blast can kill the player and the objective

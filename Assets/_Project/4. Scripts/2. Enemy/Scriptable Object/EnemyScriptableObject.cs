@@ -21,6 +21,10 @@ public class EnemyScriptableObject : ScriptableObject
 {
     #region Identity
 
+    [Header("Director")]
+    [Tooltip("What this enemy costs against the Director's budget. Mutant 1, Flamethrower 2, Giant 5.")]
+    [Min(1)] public int spawnCost = 1;
+
     [Tooltip("The prefab the spawner pools for this enemy type.")]
     public Enemy Prefab;
 

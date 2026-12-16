@@ -13,6 +13,7 @@ public class MissionDebugOverlay : MonoBehaviour
     [SerializeField] bool show = true;
     [SerializeField] PlayerInteractor interactor;
     [SerializeField] ExtractionPad pad;
+    [SerializeField] EnemySpawnService spawner;
 
     GUIStyle style;
 
@@ -32,7 +33,7 @@ public class MissionDebugOverlay : MonoBehaviour
         if (style == null)
             style = new GUIStyle(GUI.skin.label) { fontSize = 13, richText = true };
 
-        int lines = 6 + m.ObjectivesTotal;
+        int lines = 8 + m.ObjectivesTotal;
         GUILayout.BeginArea(new Rect(10, 10, 520, 30 + lines * 18), GUI.skin.box);
 
         GUILayout.Label($"<b>MISSION</b>   {(m.IsRunning ? "running" : "ended")}" +
@@ -42,6 +43,14 @@ public class MissionDebugOverlay : MonoBehaviour
         AlertState a = AlertState.Instance;
         if (a != null)
             GUILayout.Label($"ALERT  {a.Tier}   {a.TimeSinceActivity:0}s since activity", style);
+
+        if (spawner != null && m.Player != null)
+            GUILayout.Label($"ENEMIES  {spawner.AliveCount} alive   {spawner.DirectorAliveCount} from director" +
+                            $"   cost near you {spawner.CountedCost(m.Player.position, 40f)}", style);
+        
+        AIDirector d = AIDirector.Instance;
+        if (d != null)
+            GUILayout.Label($"DIRECTOR  {d.State,-8} intensity {d.Intensity:0.00}   cost {d.CountedCost}/{d.Budget:0}", style);
 
         string prompt = interactor != null ? interactor.CurrentPrompt : null;
         GUILayout.Label(prompt != null ? $"[E]  {prompt}" : "<i>(nothing in range)</i>", style);

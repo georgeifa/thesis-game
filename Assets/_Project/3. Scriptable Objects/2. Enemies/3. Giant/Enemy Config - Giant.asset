@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1805b8aebc8fceb488dc565eef6af2a8, type: 3}
   m_Name: Enemy Config - Giant
   m_EditorClassIdentifier: 
+  spawnCost: 5
   Prefab: {fileID: 9099002459469579192, guid: 2482ce2cfdf3af345ac592fe67cc254b, type: 3}
   Health: 100
   walkSpeed: 2
@@ -19,12 +20,21 @@ MonoBehaviour:
   rotationSpeed: 540
   turnSlowFactor: 0.5
   maxTurnAngle: 45
+  StaggerThreshold: 25
+  staggerRecovery: 0.15
+  maxStaggerLockDuration: 2
+  degreesPerForce: 8
+  maxAngle: 45
+  directionJitter: 25
+  duration: 0.7
   UtilitySkill: {fileID: 0}
   speedParam: Speed
   isMovingParam: IsMoving
   ResetParam: Reset
   HitDirectionParam: HitDirection
-  UnlockEnemySkillsAfter: 0
+  LookingAroundParam: LookingAroundParam
+  StaggerTrigger: Stagger
+  AlertTrigger: Alert
   NavMeshAgentConfig: {fileID: 11400000, guid: 04af49c823d214f49866b4b662b7461d, type: 2}
   FOVConfig: {fileID: 11400000, guid: c5ea97d65c548a5428919c415c8d0b43, type: 2}
   CombatConfig: {fileID: 11400000, guid: 3acb2e981f979844eb5c78a5418df1d4, type: 2}

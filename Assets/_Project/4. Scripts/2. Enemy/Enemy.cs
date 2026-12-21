@@ -1,7 +1,7 @@
-using FIMSpace.FProceduralAnimation;
 using Unity.Behavior;
 using UnityEngine;
 using UnityEngine.AI;
+using System.Collections.Generic;
 
 /// <summary>
 /// The AI states an enemy can be in.
@@ -275,6 +275,8 @@ public class Enemy : PoolableObject, IDamagable
 
         // ── Per-life values ──────────────────────────────────────────────
         ResetHealth();
+        HasHome = false;      // a pooled guard reused by the Director mustn't walk to its old post
+        HomeRoute = null;
         AlertCallSent = false;
         AlertAnimFinished = false;
         IsUsingSkill    = false;
@@ -367,7 +369,9 @@ public class Enemy : PoolableObject, IDamagable
             // Allies nearby saw where that came from - hit OR killed, so a
             // one-shot kill isn't silent either.
             AlertState.Shout(this, sourcePosition);
-
+                        // Before the death check, so a one-shot kill starts the outpost
+            // AND counts as its first kill.
+            MissionManager.ReportEnemyHit(this);
             if (currentHealth <= 0)
             {
                 OnDeath?.Invoke();
@@ -543,6 +547,21 @@ public class Enemy : PoolableObject, IDamagable
     public void OnAlertAnimFinished() => AlertAnimFinished = true;
 
     #endregion 
+
+    #region Home
+    // Where a garrison enemy belongs. Set by whoever spawned it, straight
+    // after SpawnAt. Director enemies have none.
+    public bool HasHome { get; private set; }
+    public Vector3 HomePoint { get; private set; }
+    public List<Transform> HomeRoute { get; private set; }   // null = stands at HomePoint
+
+    public void SetHome(Vector3 point, List<Transform> route = null)
+    {
+        HasHome = true;
+        HomePoint = point;
+        HomeRoute = route;
+    }
+    #endregion
     
     #region Skill VFX
     // ────────────────────────────────────────────────────────────────────────

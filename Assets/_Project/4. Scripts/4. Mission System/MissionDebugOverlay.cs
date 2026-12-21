@@ -89,6 +89,9 @@ public class MissionDebugOverlay : MonoBehaviour
         if (o is RestorePowerObjective p)
             line += $"   {p.On}/{p.Total}";
 
+        if (o.alarmOnEnter && o.AlarmCountdown >= 0f)
+            line += $"   ALARM {o.AlarmCountdown:0.0}";
+
         return line;
     }
 

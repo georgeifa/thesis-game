@@ -34,13 +34,30 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
     public UnityEvent onCompleted;
 
     [Header("Noise")]
-    [Tooltip("How loud starting this is. Covert = silent.")]
+    [Tooltip("While this objective is Active, the Director's budget goes up by this much. Outposts and defend phases. 0 = no change.")]
+    public float directorBudgetBonus = 0f;
+    [Tooltip("How loud starting this is. Covert = silent. Held for as long as it's Active.")]
     public AlertTier alertOnActivate = AlertTier.Covert;
     [Tooltip("How loud finishing this is.")]
     public AlertTier alertOnComplete = AlertTier.Covert;
 
+    [Header("Alarm")]
+    [Tooltip("Outposts. Once the player has been inside while this is Active, an alarm goes off after Alarm Delay and raises Engaged - once. After that the normal rules apply.")]
+    public bool alarmOnEnter = false;
+    public float alarmDelay = 3f;
+    [Tooltip("Enemies within this distance of the player when the alarm goes off are told where he is.")]
+    public float alarmCallRadius = 30f;
+    [Tooltip("The siren / flare. A placeholder light or sound until the art pass.")]
+    public UnityEvent onAlarm;
+
+    [Tooltip("Outposts. Goes back to Dormant after this many seconds with the player outside the zone and the map not Engaged. Kills are kept, the alarm re-arms. 0 = never.")]
+    public float standDownTime = 0f;
+
     public ObjectiveState State { get; private set; } = ObjectiveState.Dormant;
     public float TimeLeft { get; private set; }
+
+    // Seconds until the alarm goes off, or -1 when it isn't counting. For the overlay.
+    public float AlarmCountdown => alarmTimer;
 
     public bool IsComplete => State == ObjectiveState.Completed;
     public bool IsResolved => State == ObjectiveState.Completed || State == ObjectiveState.Failed;
@@ -55,6 +72,10 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
     protected Transform player;
     PlayerHealthManager playerHealth;
 
+    float alarmTimer = -1f;
+    bool alarmSounded;
+    float standDownTimer;
+
     public void Setup(Transform playerTransform)
     {
         player = playerTransform;
@@ -62,6 +83,9 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
 
         State = prerequisite != null ? ObjectiveState.Locked : ObjectiveState.Dormant;
         TimeLeft = 0f;
+        alarmTimer = -1f;
+        alarmSounded = false;
+        standDownTimer = 0f;
         OnSetup();
     }
 
@@ -99,6 +123,8 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
                         return;
                     }
                 }
+                UpdateAlarm(dt);
+                if (UpdateStandDown(dt)) return;
                 OnTick(dt);
                 break;
         }
@@ -106,14 +132,70 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
 
     protected abstract void OnTick(float dt);
 
+    // Starts counting the first time the player is inside, and doesn't reset
+    // if he steps back out - the outpost has seen him. Goes off once.
+    void UpdateAlarm(float dt)
+    {
+        if (!alarmOnEnter || alarmSounded) return;
+
+        if (alarmTimer < 0f)
+        {
+            if (!PlayerInRange()) return;
+            alarmTimer = alarmDelay;
+        }
+
+        alarmTimer -= dt;
+        if (alarmTimer > 0f) return;
+
+        alarmTimer = -1f;
+        alarmSounded = true;
+
+        // He's inside, so that's where they'll look.
+        AlertState.Raise(AlertTier.Engaged, player != null ? player.position : Centre);
+
+        // The tier alone moves nobody - enemies don't read it. Without this the
+        // map is Engaged while the guards standing right there carry on idling.
+        if (player != null) AlertState.MakeNoise(player.position, alarmCallRadius);
+        DirectorLog.Event($"alarm {displayName}");
+        onAlarm?.Invoke();
+    }
+
+    // Without this, an outpost started by one shot from 80m would hold the
+    // map at Searching for the rest of the mission. Counts while the player
+    // is outside and nobody's fighting him; either of those resets it.
+    bool UpdateStandDown(float dt)
+    {
+        if (standDownTime <= 0f) return false;
+
+        if (PlayerInRange() || AlertState.Current == AlertTier.Engaged)
+        {
+            standDownTimer = 0f;
+            return false;
+        }
+
+        standDownTimer += dt;
+        if (standDownTimer < standDownTime) return false;
+
+        // Back to waiting. Progress is kept - a tactical retreat shouldn't
+        // cost the kills, and the guards refill while he's away anyway.
+        State = ObjectiveState.Dormant;
+        standDownTimer = 0f;
+        alarmTimer = -1f;
+        alarmSounded = false;
+
+        DirectorLog.Event($"stand down {displayName}");
+        return true;
+    }
+
     public void Activate()
     {
         if (State != ObjectiveState.Dormant) return;
 
         State = ObjectiveState.Active;
         TimeLeft = timeLimit;
+        standDownTimer = 0f;
         OnActivate();
-        
+
         AlertState.Raise(alertOnActivate, Centre);
         AIDirector.ReportProgress();
     }
@@ -205,10 +287,8 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
         GizmoDraw.FlatCircle(Centre, radius);
     }
 
-    // Rolled by hand instead of Handles.DrawWireDisc, which needs a
-    // UnityEditor using - and a stray one of those in a runtime script already
-    // cost us a broken build once. Public because ExtractionPad draws the same
-    // shape and isn't an objective.
+    // TODO cleanup pass: replaced by GizmoDraw.FlatCircle on Week 3 Day 1.
+    // Delete once nothing calls it.
     public static void DrawFlatCircle(Vector3 centre, float r)
     {
         const int steps = 40;

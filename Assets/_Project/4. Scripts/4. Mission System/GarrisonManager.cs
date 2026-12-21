@@ -18,6 +18,8 @@ public class GarrisonManager : MonoBehaviour
     [SerializeField] float respawnDelay = 90f;
     [Tooltip("Random extra on top, so replacements don't arrive in lockstep.")]
     [SerializeField] float respawnJitter = 20f;
+    [Tooltip("If the player can see the post when it's due, check again after this long.")]
+    [SerializeField] float recheckDelay = 5f;
 
     [Header("Debug")]
     [Tooltip("F1 refills every empty slot immediately.")]
@@ -86,6 +88,10 @@ public class GarrisonManager : MonoBehaviour
                 continue;
             }
 
+            // Gone - forget it straight away. The pool can hand this same
+            // object to the Director, and we'd count its enemy as our guard.
+            s.enemy = null;
+
             // Reset rather than pause the clock, so posts don't all refill on
             // the same frame the moment the fight ends.
             if (engaged)
@@ -97,12 +103,24 @@ public class GarrisonManager : MonoBehaviour
             // First frame we've noticed it's empty - start the clock.
             if (s.refillAt < 0f)
             {
-                s.enemy = null;
                 s.refillAt = now + respawnDelay + Random.Range(0f, respawnJitter);
                 continue;
             }
 
-            if (now >= s.refillAt) Fill(s);
+            if (now < s.refillAt) continue;
+
+            // A cleared outpost stays cleared.
+            if (s.post.IsRetired) continue;
+
+            // Only refill behind the player's back - never a guard popping
+            // into a post he's standing in or looking at. Try again shortly.
+            if (!spawner.IsHiddenFromPlayer(s.post.Centre))
+            {
+                s.refillAt = now + recheckDelay;
+                continue;
+            }
+
+            Fill(s);
         }
     }
 
@@ -114,11 +132,17 @@ public class GarrisonManager : MonoBehaviour
     {
         s.enemy = spawner.SpawnAt(s.post.enemyType, s.post.PickPoint());
         s.refillAt = -1f;
+
+        // Somewhere to go back to after a search. Has to come after SpawnAt -
+        // SetupEnemy resets the enemy, home included.
+        if (s.enemy != null)
+            s.enemy.SetHome(s.post.Centre, s.post.IsPatrol ? s.post.route : null);
     }
 
+    // Debug: ignores the delay and the visibility check, not retirement.
     void RefillAllNow()
     {
         foreach (Slot s in slots)
-            if (!IsAlive(s)) Fill(s);
+            if (!IsAlive(s) && !s.post.IsRetired) Fill(s);
     }
 }

@@ -164,6 +164,17 @@ public class MissionManager : MonoBehaviour
             if (o is Eliminate e) e.RegisterKill(position);
     }
 
+        // Called from Enemy.TakeDamage. Same shape as ReportEnemyKilled: one line
+    // at the call site, no subscription, nothing to unhook.
+    public static void ReportEnemyHit(Enemy enemy)
+    {
+        MissionManager m = Instance;
+        if (m == null || !m.IsRunning) return;
+
+        foreach (MissionObjective o in m.objectives)
+            if (o is Eliminate e) e.RegisterHit(enemy);
+    }
+
     // Called by the extraction pad when the teleport sequence finishes.
     public void CompleteExtraction()
     {

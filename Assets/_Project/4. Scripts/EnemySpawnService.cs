@@ -89,6 +89,22 @@ public class EnemySpawnService : MonoBehaviour
         return false;
     }
 
+        // A random walkable point around `centre`. Searching uses it so enemies
+    // spread out instead of all standing on the same spot. Falls back to the centre.
+    public static Vector3 RandomPointAround(Vector3 centre, float radius)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Vector2 c = Random.insideUnitCircle * radius;
+            Vector3 guess = centre + new Vector3(c.x, 0f, c.y);
+
+            if (NavMesh.SamplePosition(guess, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+                return hit.position;
+        }
+
+        return centre;
+    }
+
     // Far enough away and off screen. Used for spawning and for withdrawing -
     // the player should never see one appear or vanish.
     public bool IsHiddenFromPlayer(Vector3 p)

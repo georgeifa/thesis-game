@@ -58,6 +58,8 @@ public class AIDirector : MonoBehaviour
     [Header("Reinforcements")]
     [Tooltip("How often idle reinforcements are sent back out, or withdrawn once Covert.")]
     [SerializeField] float tendInterval = 2f;
+    [Tooltip("Lost reinforcements search spots within this distance of the last known position, instead of all standing on it.")]
+    [SerializeField] float searchRadius = 12f;
 
     [Header("Mix")]
     [SerializeField] int bagSize = 10;
@@ -211,11 +213,26 @@ public class AIDirector : MonoBehaviour
     {
         float minutes = MissionManager.Instance != null ? MissionManager.Instance.Elapsed / 60f : 0f;
 
-        float budget = (baseBudget + budgetPerMinute * minutes) * difficultyMultiplier;
+        float budget = (baseBudget + budgetPerMinute * minutes + ObjectiveBonus()) * difficultyMultiplier;
         if (AlertState.Current == AlertTier.Searching) budget *= searchingShare;
 
         Budget = budget;
         CountedCost = spawner.CountedCost(playerPos, countRadius);
+    }
+
+    // Objectives don't spawn anything themselves - an active outpost or defend
+    // objective asks the Director for more instead. Same idea as L4D's
+    // crescendo events: the scripted moment turns the Director up.
+    float ObjectiveBonus()
+    {
+        MissionManager m = MissionManager.Instance;
+        if (m == null) return 0f;
+
+        float bonus = 0f;
+        foreach (MissionObjective o in m.Objectives)
+            if (o.State == ObjectiveState.Active) bonus += o.directorBudgetBonus;
+
+        return bonus;
     }
 
     #endregion
@@ -338,6 +355,7 @@ public class AIDirector : MonoBehaviour
         if (!spawner.TryFindSpawnPoint(centre, out Vector3 point))
         {
             Debug.LogWarning($"{name}: no hidden spawn point found - skipping this squad.");
+            DirectorLog.Event("no spawn point");   // how often this happens on the real level decides whether materialising is worth building
             return;
         }
 
@@ -463,9 +481,12 @@ public class AIDirector : MonoBehaviour
                     DirectorLog.Event($"withdraw {e.name}");
                 }
             }
-            else if (e.CurrentState == AIState.Idle)
+            // Idle or Patrol: it has no home to walk to, so it's just standing there.
+            else if (e.CurrentState == AIState.Idle || e.CurrentState == AIState.Patrol)
             {
-                e.InvestigateAt(target);
+                // Each one gets its own spot - all of them on the exact same
+                // point is a pile, not a search.
+                e.InvestigateAt(EnemySpawnService.RandomPointAround(target, searchRadius));
             }
         }
     }

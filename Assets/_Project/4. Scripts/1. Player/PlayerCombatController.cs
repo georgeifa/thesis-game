@@ -11,7 +11,8 @@ public enum CombatState
     Shooting,
     Reloading,
     SwitchingWeapon,
-    Throwing
+    Throwing,
+    UsingStim
 }
 
 public class PlayerCombatController : MonoBehaviour
@@ -19,6 +20,14 @@ public class PlayerCombatController : MonoBehaviour
     public CombatState currentState;
 
     private Animator animator;
+
+    [Header("Stim")]
+    [SerializeField] private float stimDuration = 1.5f;
+
+    private PlayerRecovery recovery;
+    private bool stimPressed;
+    private bool stimUsed;
+    private float stimTimer;
 
     private Gun activeGun;
     private PlayerAimController aimController;
@@ -70,6 +79,10 @@ public class PlayerCombatController : MonoBehaviour
         if (animationsManager == null)
             animationsManager = GetComponent<PlayerAnimationsManager>();
         if (animationsManager == null) { Debug.LogError("PlayerAnimationsManager is missing!"); return; }
+
+        if (recovery == null)
+            recovery = GetComponent<PlayerRecovery>();
+        if (recovery == null) { Debug.LogError("PlayerRecovery is missing!"); return; }
     }
 
     void Start()
@@ -94,6 +107,7 @@ public class PlayerCombatController : MonoBehaviour
 
         reloadPressed = false;
         switchPressed = false;
+        stimPressed = false;
 
         wasHoldingFireLastFrame = wantsToShoot;
         wasThrowHeldLastFrame = throwHeld;
@@ -116,12 +130,14 @@ public class PlayerCombatController : MonoBehaviour
             case CombatState.Shooting:        HandleShooting();           break;
             case CombatState.Reloading:       HandleReloading();          break;
             case CombatState.SwitchingWeapon: /* locked */                break;
-            case CombatState.Throwing: HandleThrowing(); break;
+            case CombatState.Throwing:        HandleThrowing();           break;
+            case CombatState.UsingStim:       HandleStim();               break;
         }
     }
 
     private void HandleIdle()
     {
+        if (WantsStim()) { SetState(CombatState.UsingStim); return; }
         if (switchPressed)      { BeginSwitch(); return; }
         if (ThrowPressedThisFrame() && equipmentManager.HasGrenades()) { BeginThrow(); return; }
         if (reloadPressed)      { SetState(CombatState.Reloading); return; }
@@ -130,6 +146,7 @@ public class PlayerCombatController : MonoBehaviour
 
     private void HandleShooting()
     {
+        if (WantsStim()) { SetState(CombatState.UsingStim); return; }
         if (!wantsToShoot || !aimController.isAiming) { SetState(CombatState.Idle);      return; }
         if (ThrowPressedThisFrame() && equipmentManager.HasGrenades()) { BeginThrow(); return; }
         if (reloadPressed)                            { SetState(CombatState.Reloading); return; }
@@ -142,6 +159,15 @@ public class PlayerCombatController : MonoBehaviour
         // OnReloadAnimationEnd() (Frame O). We do NOT exit here based on the
         // gun's IsReloading flag, because ammo is refilled mid-animation at
         // Frame E and that would cut the animation short.
+
+                // in an emergency the stim wins over the reload
+        if (WantsStim())
+        {
+            activeGun.CancelReload();
+            animationsManager.AbortAction();
+            SetState(CombatState.UsingStim);
+            return;
+        }
 
         // Interrupt: shooting cancels the reload (Helldivers behaviour)
         if (wantsToShoot && aimController.isAiming)
@@ -184,8 +210,16 @@ public class PlayerCombatController : MonoBehaviour
             case CombatState.SwitchingWeapon:
                 activeGun?.ForceStop();
                 break;
+
             case CombatState.Throwing:
                 activeGun?.ForceStop();
+                break;
+            
+            case CombatState.UsingStim:
+                activeGun?.ForceStop();
+                stimTimer = 0f;
+                stimUsed = false;
+                animationsManager.TriggerStim();
                 break;
         }
     }
@@ -196,6 +230,10 @@ public class PlayerCombatController : MonoBehaviour
         {
             case CombatState.Shooting:
                 activeGun?.ForceStop();
+                break;
+
+            case CombatState.UsingStim:
+                animationsManager.EndStim();
                 break;
         }
     }
@@ -223,8 +261,13 @@ public class PlayerCombatController : MonoBehaviour
                 break;
 
             case CombatState.SwitchingWeapon:
+
             case CombatState.Throwing:
                 animationsManager.AbortAction();
+                break;
+
+            case CombatState.UsingStim:
+                animationsManager.AbortAction();   // the stim itself is kept
                 break;
 
             default:
@@ -253,6 +296,8 @@ public class PlayerCombatController : MonoBehaviour
         throwHeld     = false;
         wasThrowHeldLastFrame   = false;
         wasHoldingFireLastFrame = true;   // require a fresh click after deploying
+        stimPressed = false;
+        animationsManager.AbortAction();
     }
 
 #region Weapon Switching
@@ -460,20 +505,20 @@ public class PlayerCombatController : MonoBehaviour
     /// Reads the current cursor ground point and throws the grenade toward it.
     /// </summary>
     public void OnThrowRelease()
-{
-    if (!aimController.HasValidAimPoint) return;
+    {
+        if (!aimController.HasValidAimPoint) return;
 
-    Vector3 target = aimController.AimGroundPoint;
+        Vector3 target = aimController.AimGroundPoint;
 
-    // Clamp the target to within max throw distance of the player.
-    Vector3 toTarget = target - transform.position;
-    toTarget.y = 0;
-    float maxDist = equipmentManager.GetMaxThrowDistance();
-    if (toTarget.magnitude > maxDist)
-        target = transform.position + toTarget.normalized * maxDist;
+        // Clamp the target to within max throw distance of the player.
+        Vector3 toTarget = target - transform.position;
+        toTarget.y = 0;
+        float maxDist = equipmentManager.GetMaxThrowDistance();
+        if (toTarget.magnitude > maxDist)
+            target = transform.position + toTarget.normalized * maxDist;
 
-    equipmentManager.ThrowGrenade(target);
-}
+        equipmentManager.ThrowGrenade(target);
+    }
  
     /// <summary>Animation event (throw clip end). Throw complete — return to Idle.</summary>
     public void OnThrowAnimationEnd()
@@ -483,5 +528,35 @@ public class PlayerCombatController : MonoBehaviour
     }
  
     #endregion
+
+    #region Healing Stim
+
+    public void SetStim() => stimPressed = true;
+    private bool WantsStim() => stimPressed && recovery.CanUseStim();
+
+    private void HandleStim()
+    {
+        stimTimer += Time.deltaTime;
+        if (stimTimer < stimDuration) return;
+
+        if (!stimUsed)
+        {
+            Debug.LogWarning("Stim clip never sent OnStimUsed, healing at the end instead.");
+            OnStimUsed();
+        }
+
+        SetState(CombatState.Idle);
+    }
+
+    // Animation event, the moment the capsule is crushed
+    public void OnStimUsed()
+    {
+        if (currentState != CombatState.UsingStim || stimUsed) return;
+
+        stimUsed = true;
+        recovery.UseStim();
+    }
+
+#endregion
 
 } 

@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -12,6 +11,7 @@ public class PlayerInputManager : MonoBehaviour
     [SerializeField] private string reloadActionName;
     [SerializeField] private string weaponSwapActionName;
     [SerializeField] private string throwActionName;
+    [SerializeField] private string stimActionName = "Stim";
 
 
 
@@ -27,6 +27,7 @@ public class PlayerInputManager : MonoBehaviour
     private InputAction reloadAction;
     private InputAction scrollAction;
     private InputAction throwAction;
+    private InputAction stimAction;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     bool aimingPressed;
@@ -34,6 +35,7 @@ public class PlayerInputManager : MonoBehaviour
     bool reloadPressed;
     bool throwPressed;
     Vector2 scroll;
+    bool stimPressed;
     void Start()
     {
         playerInput = GetComponent<PlayerInput>();
@@ -54,6 +56,7 @@ public class PlayerInputManager : MonoBehaviour
         mousePosition = playerInput.actions[mousePositionActionName];  
         scrollAction = playerInput.actions[weaponSwapActionName];  
         throwAction = playerInput.actions[throwActionName];
+        stimAction = playerInput.actions[stimActionName];
     }
 
     void ReadInput()
@@ -63,6 +66,7 @@ public class PlayerInputManager : MonoBehaviour
         reloadPressed = reloadAction.IsPressed();
         scroll = scrollAction.ReadValue<Vector2>();
         throwPressed = throwAction.IsPressed();
+        stimPressed = stimAction.WasPressedThisFrame();
     }
     // Update is called once per frame
     void Update()
@@ -71,6 +75,9 @@ public class PlayerInputManager : MonoBehaviour
 
         if(reloadPressed)
             combatController.SetReload();
+        
+        if(stimPressed)
+            combatController.SetStim();
             
         if (combatController.currentState != CombatState.Throwing)
             aimController.Aim(aimingPressed || firePressed,mousePosition);

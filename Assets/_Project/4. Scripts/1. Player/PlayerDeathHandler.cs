@@ -41,6 +41,7 @@ public class PlayerDeathHandler : MonoBehaviour
     private CharacterController controller;
     private PlayerAimController aim;
     private PlayerInteractor interactor;
+    private PlayerRecovery recovery;
 
 
     private Animator animator;
@@ -62,6 +63,8 @@ public class PlayerDeathHandler : MonoBehaviour
         controller = GetComponent<CharacterController>();
         animator   = GetComponent<Animator>();
         interactor = GetComponent<PlayerInteractor>();
+        recovery = GetComponent<PlayerRecovery>();
+
     }
 
     private void Start() => health.OnDeath += Die;
@@ -158,12 +161,14 @@ public class PlayerDeathHandler : MonoBehaviour
 
         health.ResetHealth();
         equipment.ResetLoadout();
-
+        recovery.ResetRecovery();
+        
         animator.Rebind();
         animator.Update(0f);
 
         combat.ResetToIdle();
         aim.ResetAim();
+        
 
         if (playerVisual != null)
             playerVisual.SetActive(true);

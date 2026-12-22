@@ -62,6 +62,12 @@ public class PlayerEquipmentManager : MonoBehaviour
     [SerializeField] private float MinFlightTime = 0.45f;   // close throws — snappy
     [SerializeField] private float MaxFlightTime = 1.1f;    // far throws — arcs nicely
     [SerializeField] private float MaxThrowDistance = 12f;
+
+    [Header("Stims")]
+    [SerializeField] private int startingStims = 2;
+
+    public int StimCount { get; private set; }
+    public int MaxStims => startingStims;
  
  
 // 2. ADD private state:
@@ -86,6 +92,7 @@ public class PlayerEquipmentManager : MonoBehaviour
         grenadePool  = ObjectPool.CreateInstance(EquippedGrenade.GrenadePrefab, 10);
         explosionVfxPool = ObjectPool.CreateInstance(EquippedGrenade.ExplosionVFX.explosionPrefab,10);
         grenadeCount = startingGrenades;
+        StimCount = startingStims;
     }
 
     private void Update()
@@ -135,6 +142,7 @@ public class PlayerEquipmentManager : MonoBehaviour
         }
  
         grenadeCount = startingGrenades;
+        StimCount = startingStims;
  
         // Force the swap to run even though currentSlot may already be Primary.
         currentSlot = EquipmentSlot.None;
@@ -278,6 +286,7 @@ public class PlayerEquipmentManager : MonoBehaviour
  
     /// <summary>True if the player has at least one grenade to throw.</summary>
     public bool HasGrenades() => grenadeCount > 0;
+    
  
     /// <summary>
     /// Pulls a grenade from the pool, configures it from the equipped
@@ -338,6 +347,17 @@ public class PlayerEquipmentManager : MonoBehaviour
         grenade.ExplosionConfig = EquippedGrenade.ExplosionVFX;
     }
  
+    #endregion
+
+    #region Healing Stims
+
+    public bool HasStims() => StimCount > 0;
+
+    public void ConsumeStim()
+    {
+        if (StimCount > 0) StimCount--;
+    }
+
     #endregion
  
  

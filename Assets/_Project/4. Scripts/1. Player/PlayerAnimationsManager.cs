@@ -58,6 +58,7 @@ public class PlayerAnimationsManager : MonoBehaviour
     private static readonly int CancelActionHash = Animator.StringToHash("CancelAction");
     private static readonly int ThrowRaiseHash = Animator.StringToHash("ThrowRaise");
     private static readonly int ThrowHash      = Animator.StringToHash("Throw");
+    private static readonly int StimHash = Animator.StringToHash("Stim");
     #endregion
 
     #region Unity Lifecycle
@@ -173,6 +174,16 @@ public class PlayerAnimationsManager : MonoBehaviour
     /// <summary>Commits the THROW (plays the throw clip out of the hold).</summary>
     public void TriggerThrow() => animator.SetTrigger(ThrowHash);
 
+        // Only the left hand leaves the gun, the right one keeps holding it
+    public void TriggerStim()
+    {
+        animator.ResetTrigger(CancelActionHash);
+        SetLeftHandIK(0f);
+        animator.SetTrigger(StimHash);
+    }
+
+    public void EndStim() => SetLeftHandIK(1f);
+
     #region Animation Events
 
         #region Reload
@@ -208,6 +219,7 @@ public class PlayerAnimationsManager : MonoBehaviour
     /// </summary>
     public void Reload_DropMag()
     {
+        if (combatController.currentState != CombatState.Reloading) return;
         if (magazineModel == null || droppedMagPrefab == null) return;
 
         GameObject dropped = Instantiate(
@@ -234,8 +246,8 @@ public class PlayerAnimationsManager : MonoBehaviour
     /// </summary>
     public void Reload_GrabNewMag()
     {
-        if (magazineModel != null)
-            magazineModel.SetActive(true);
+        if (combatController.currentState != CombatState.Reloading) return;
+        if (magazineModel != null) magazineModel.SetActive(true);
 
         combatController.OnNewMagGrabbed();
     }
@@ -249,6 +261,7 @@ public class PlayerAnimationsManager : MonoBehaviour
     /// </summary>
     public void Reload_HandBackToIK()
     {
+        if (combatController.currentState == CombatState.UsingStim) return;   // reload was cancelled for a stim
         equipmentManager.ReturnWeaponToHolder();
         SetRightHandIK(1f);
         SetLeftHandIK(1f);
@@ -379,8 +392,9 @@ public class PlayerAnimationsManager : MonoBehaviour
         bool actionActive =
             combatController.currentState == CombatState.Reloading ||
             combatController.currentState == CombatState.SwitchingWeapon ||
-            combatController.currentState == CombatState.Throwing;;
-
+            combatController.currentState == CombatState.Throwing ||
+            combatController.currentState == CombatState.UsingStim;
+            
         float target  = actionActive ? 1f : 0f;
         float current = animator.GetLayerWeight(actionsLayerIndex);
         animator.SetLayerWeight(actionsLayerIndex,

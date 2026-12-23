@@ -27,6 +27,8 @@ public class MissionManager : MonoBehaviour
 
     public float TimeLeft { get; private set; }
     public float Elapsed => missionDuration - TimeLeft;
+    public float FirstWarningAt => firstWarningAt;
+    public float FinalWarningAt => finalWarningAt;
 
     public IReadOnlyList<MissionObjective> Objectives => objectives;
 

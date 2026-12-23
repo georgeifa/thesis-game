@@ -18,6 +18,8 @@ public class HoldZone : MissionObjective
     float timeOutside;
 
     public override float Progress => progress;
+    public override string ProgressText => $"{Mathf.FloorToInt(progress * 100f)}%";
+
 
     // The HUD uses these to colour the bar and pick a verb.
     public bool PlayerInside { get; private set; }

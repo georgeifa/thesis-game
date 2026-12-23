@@ -19,6 +19,7 @@ public class RestorePowerObjective : MissionObjective
     public int Total => targets.Count;
 
     public override float Progress => targets.Count > 0 ? (float)on / targets.Count : 1f;
+    public override string ProgressText => $"{on}/{targets.Count}";
 
     protected override void OnSetup()
     {

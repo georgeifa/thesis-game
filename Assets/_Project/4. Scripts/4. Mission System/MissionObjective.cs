@@ -57,13 +57,15 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
     public float TimeLeft { get; private set; }
 
     // Seconds until the alarm goes off, or -1 when it isn't counting. For the overlay.
-    public float AlarmCountdown => alarmTimer;
-
+    public float AlarmCountdown => State == ObjectiveState.Active ? alarmTimer : -1f;
+        // Short text for the HUD, like 3/12. Empty = nothing worth counting.
     public bool IsComplete => State == ObjectiveState.Completed;
     public bool IsResolved => State == ObjectiveState.Completed || State == ObjectiveState.Failed;
 
     // 0-1. What the HUD draws. Means something different per subclass.
     public abstract float Progress { get; }
+        // Short text for the HUD, like 3/12. Empty = nothing worth counting.
+    public virtual string ProgressText => "";
 
     // Most objectives sit on the thing they're about, but the bomb's defend
     // zone wants to be centred on the charge, not on wherever the script sits.

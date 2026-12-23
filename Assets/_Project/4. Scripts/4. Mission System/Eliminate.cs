@@ -19,6 +19,7 @@ public class Eliminate : MissionObjective
     public int Remaining => Mathf.Max(0, killsRequired - killed);
 
     public override float Progress => killsRequired > 0 ? (float)killed / killsRequired : 1f;
+    public override string ProgressText => $"{killed}/{killsRequired}";
 
     protected override void OnSetup()
     {

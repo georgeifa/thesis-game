@@ -106,7 +106,8 @@ public class Gun : MonoBehaviour
 
     public bool CanReload()
     {
-        return CurrentClipAmmo < gunData.AmmoConfig.ClipSize && CurrentAmmo > 0;
+        // never swap to a mag with fewer rounds than the one that's in
+        return CurrentClipAmmo < Mathf.Min(gunData.AmmoConfig.ClipSize, CurrentAmmo);
     }
 
 #endregion

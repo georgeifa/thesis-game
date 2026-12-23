@@ -6,6 +6,7 @@ public class GunScriptableObject : ScriptableObject
     public ImpactType ImpactType;
     public GunType Type;
     public string Name;
+    public Sprite Icon;
     public float noiseRadius = 30f;
     public GameObject GunPrefab;
     public GameObject DroppedMagPrefab;

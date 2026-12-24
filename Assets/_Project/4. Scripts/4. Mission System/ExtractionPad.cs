@@ -135,10 +135,10 @@ public class ExtractionPad : MonoBehaviour, IInteractable
         return d.sqrMagnitude <= radius * radius;
     }
 
-    public bool CanInteract()
-    {
-        return State == PadState.Idle && PlayerOnPad();
-    }
+    public bool IsAvailable => State == PadState.Idle;
+    public Vector3 PromptPosition => transform.position;
+
+    public bool CanInteract() => IsAvailable && PlayerOnPad();
 
     public void Interact()
     {

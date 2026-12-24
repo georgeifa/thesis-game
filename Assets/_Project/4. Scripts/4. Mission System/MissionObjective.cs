@@ -260,12 +260,12 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
     public virtual string Prompt =>
         string.IsNullOrEmpty(interactPrompt) ? displayName : interactPrompt;
 
-    public virtual bool CanInteract()
-    {
-        return State == ObjectiveState.Dormant
-            && activation == Activation.Interact
-            && PlayerInRange();
-    }
+    public virtual bool IsAvailable =>
+        State == ObjectiveState.Dormant && activation == Activation.Interact;
+
+    public Vector3 PromptPosition => Centre;
+
+    public virtual bool CanInteract() => IsAvailable && PlayerInRange();
 
     public virtual void Interact()
     {

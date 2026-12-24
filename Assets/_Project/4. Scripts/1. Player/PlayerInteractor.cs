@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -8,8 +9,8 @@ using UnityEngine.InputSystem;
 // its own range, because the ranges differ (3m for a generator, 6m for the
 // antenna). scanRadius is just a net to catch candidates.
 //
-// TODO: the prompt is only readable from code for now. Real HUD prompt is
-// Week 4 - until then the debug overlay draws it.
+// It also keeps the list of everything around that could be used if you walked
+// up to it. The HUD draws its prompts from that.
 public class PlayerInteractor : MonoBehaviour
 {
     [Header("Input")]
@@ -17,14 +18,23 @@ public class PlayerInteractor : MonoBehaviour
     [SerializeField] InputActionReference interactAction;
 
     [Header("Scan")]
-    [Tooltip("How far out we look. Generous on purpose - the interactables do the real range check.")]
-    [SerializeField] float scanRadius = 12f;
+    [Tooltip("How far out we look. Has to cover what the camera shows, or the greyed prompts pop in late.")]
+    [SerializeField] float scanRadius = 40f;
     [SerializeField] LayerMask interactableMask;
 
-    readonly Collider[] hits = new Collider[16];
+    readonly Collider[] hits = new Collider[32];
+    readonly List<IInteractable> nearby = new List<IInteractable>();
 
     public IInteractable Current { get; private set; }
     public string CurrentPrompt => Current != null ? Current.Prompt : null;
+
+    // Usable, but not necessarily in reach. Current is the one in reach.
+    public IReadOnlyList<IInteractable> Nearby => nearby;
+
+    // Read from the binding, so it's still right after a rebind.
+    public string KeyName => interactAction == null ? "" :
+        interactAction.action.GetBindingDisplayString(
+            InputBinding.DisplayStringOptions.DontIncludeInteractions, "Keyboard&Mouse");
 
     void OnEnable()
     {
@@ -47,15 +57,18 @@ public class PlayerInteractor : MonoBehaviour
             interactAction.action.performed -= OnInteractPressed;
 
         Current = null;
+        nearby.Clear();   // a dead soldier gets no prompts
     }
 
     void Update()
     {
-        Current = FindNearest();
+        Current = Scan();
     }
 
-    IInteractable FindNearest()
+    // Refills the nearby list and returns the closest one that's in reach.
+    IInteractable Scan()
     {
+        nearby.Clear();
         int n = Physics.OverlapSphereNonAlloc(transform.position, scanRadius, hits, interactableMask);
 
         IInteractable best = null;
@@ -65,7 +78,12 @@ public class PlayerInteractor : MonoBehaviour
         {
             // InParent so the collider can sit on a child of the prop.
             IInteractable candidate = hits[i].GetComponentInParent<IInteractable>();
-            if (candidate == null || !candidate.CanInteract()) continue;
+            if (candidate == null || !candidate.IsAvailable) continue;
+
+            // a prop with two colliders comes up twice
+            if (!nearby.Contains(candidate)) nearby.Add(candidate);
+
+            if (!candidate.CanInteract()) continue;
 
             float d = (hits[i].transform.position - transform.position).sqrMagnitude;
             if (d < bestDistance)
@@ -83,6 +101,6 @@ public class PlayerInteractor : MonoBehaviour
         // Scan fresh instead of using Current. Input callbacks run before
         // Update, so Current is always a frame behind - which matters on the
         // one frame where you press E the instant you walk into range.
-        FindNearest()?.Interact();
+        Scan()?.Interact();
     }
 }

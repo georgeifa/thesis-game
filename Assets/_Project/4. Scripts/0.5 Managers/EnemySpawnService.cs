@@ -275,6 +275,14 @@ public class EnemySpawnService : MonoBehaviour
             if (l.fromDirector && IsAlive(l.enemy)) into.Add(l.enemy);
     }
 
+    public void GetAliveEnemies(List<Enemy> into)
+    {
+        into.Clear();
+
+        foreach (LiveEnemy l in live)
+            if (IsAlive(l.enemy)) into.Add(l.enemy);
+    }
+
     #endregion
 
     void OnDrawGizmosSelected()

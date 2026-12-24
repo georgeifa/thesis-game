@@ -8,7 +8,8 @@ public class ObjectiveList : MonoBehaviour
     [SerializeField] ObjectiveRow rowPrefab;
     [Tooltip("How far an objective is pushed in under the one that unlocks it.")]
     [SerializeField] float indent = 24f;
-    [SerializeField] string extractionTitle = "REACH EXTRACTION";
+    [Tooltip("The last row follows what the pad is doing.")]
+    [SerializeField] ExtractionPad pad;
 
     // same order, rows[i] shows shown[i]
     readonly List<ObjectiveRow> rows = new List<ObjectiveRow>();
@@ -34,8 +35,7 @@ public class ObjectiveList : MonoBehaviour
             rows[i].Show(o.displayName, ProgressOf(o), state);
         }
 
-        extractionRow.Show(extractionTitle, "",
-            mission.ExtractionOpen ? ObjectiveState.Active : ObjectiveState.Locked);
+        ShowExtraction();
     }
 
     void BuildRows(IReadOnlyList<MissionObjective> objectives)
@@ -61,6 +61,21 @@ public class ObjectiveList : MonoBehaviour
             if (next.prerequisite == o) AddRow(next, depth + 1, objectives);
     }
 
+    void ShowExtraction()
+    {
+        string title = pad.State switch
+        {
+            PadState.Idle        => "CALL EXTRACTION",
+            PadState.Malfunction => "PAD CHARGING",
+            PadState.Ready       => "GET ON THE PAD",
+            PadState.Teleporting => "EXTRACTING",
+            _                    => "REACH EXTRACTION"
+        };
+
+        extractionRow.Show(title, pad.Timer > 0f ? Clock(pad.Timer) : "",
+            pad.State == PadState.Locked ? ObjectiveState.Locked : ObjectiveState.Active);
+    }
+
     // Locked behind something that failed stays Locked for the whole mission.
     // For the player that's failed too, not "later".
     bool CantBeDone(MissionObjective o)
@@ -78,11 +93,13 @@ public class ObjectiveList : MonoBehaviour
         // an outpost that stood down keeps its kills, so keep showing them
         string text = active || o.Progress > 0f ? o.ProgressText : "";
 
-        if (active && o.timeLimit > 0f)
-        {
-            int left = Mathf.CeilToInt(o.TimeLeft);
-            text += $"  {left / 60}:{left % 60:00}";
-        }
+        if (active && o.timeLimit > 0f) text += "  " + Clock(o.TimeLeft);
         return text;
+    }
+
+    static string Clock(float time)
+    {
+        int seconds = Mathf.CeilToInt(time);
+        return $"{seconds / 60}:{seconds % 60:00}";
     }
 }

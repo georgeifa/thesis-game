@@ -1,3 +1,4 @@
+using UnityEngine;
 // Anything the player can press E on. Implemented by MissionObjective (the
 // antenna, the bomb, the extraction pad) and by GeneratorTarget, which isn't
 // an objective at all - which is the reason this is an interface and not just
@@ -12,4 +13,7 @@ public interface IInteractable
     bool CanInteract();
 
     void Interact();
+
+    bool IsAvailable { get; }          // would work if the player were close enough
+    Vector3 PromptPosition { get; }
 }

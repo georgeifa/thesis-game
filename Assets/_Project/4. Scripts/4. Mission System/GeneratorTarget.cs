@@ -29,13 +29,14 @@ public class GeneratorTarget : MonoBehaviour, IInteractable
         IsOn = false;
     }
 
+    // Only while the objective is running, so generators can't be switched
+    // on before the mission starts or after it's over.
+    public bool IsAvailable => !IsOn && owner != null && owner.State == ObjectiveState.Active;
+    public Vector3 PromptPosition => transform.position;
+
     public bool CanInteract()
     {
-        if (IsOn || player == null) return false;
-
-        // Only while the objective is running, so generators can't be switched
-        // on before the mission starts or after it's over.
-        if (owner == null || owner.State != ObjectiveState.Active) return false;
+        if (!IsAvailable || player == null) return false;
 
         // No dead-player check here on purpose - PlayerDeathHandler disables
         // PlayerInteractor, so nothing asks us while the soldier is down.

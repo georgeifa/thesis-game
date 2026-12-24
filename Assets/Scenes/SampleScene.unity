@@ -1321,6 +1321,57 @@ Transform:
   - {fileID: 511049054}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &288782174
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 288782175}
+  - component: {fileID: 288782176}
+  m_Layer: 0
+  m_Name: InteractPrompts
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &288782175
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 288782174}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 511049054}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &288782176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 288782174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4a240042eca342b4cb2a41b3dddd118b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InteractPrompts
+  interactor: {fileID: 1843514426}
+  promptPrefab: {fileID: 1451362110810946549, guid: 9a70bfe5dc51b0d45a39d2da3c87ab46, type: 3}
+  height: 2
 --- !u!1 &326067322
 GameObject:
   m_ObjectHideFlags: 0
@@ -2283,6 +2334,8 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 41020850}
+  - {fileID: 288782175}
+  - {fileID: 620583365}
   - {fileID: 673871380}
   - {fileID: 1449956428}
   - {fileID: 1604168380}
@@ -2838,6 +2891,60 @@ Transform:
   - {fileID: 962934952}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &620583364
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 620583365}
+  - component: {fileID: 620583366}
+  m_Layer: 0
+  m_Name: InteractPrompts (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &620583365
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 620583364}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 511049054}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &620583366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 620583364}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 66b7dacb2e4517849b793431c342196f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyMarkers
+  spawner: {fileID: 559559435}
+  markerPrefab: {fileID: 6441201830029951767, guid: 1350d975fee790c4aa7b9acdab8757cf, type: 3}
+  height: 2.6
+  edgeMargin: 0.07
+  callingColor: {r: 1, g: 0.25, b: 0.2, a: 1}
+  suspiciousColor: {r: 1, g: 0.8, b: 0.2, a: 1}
 --- !u!1 &622525703
 GameObject:
   m_ObjectHideFlags: 0
@@ -5401,7 +5508,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ObjectiveList
   rowPrefab: {fileID: 8612519867382998305, guid: 0660a9d097a415f48badd36e575a718a, type: 3}
   indent: 24
-  extractionTitle: REACH EXTRACTION
+  pad: {fileID: 1524216966}
 --- !u!114 &1176068686
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7622,7 +7729,7 @@ GameObject:
   - component: {fileID: 1524216967}
   - component: {fileID: 1524216966}
   m_Layer: 11
-  m_Name: Cylinder
+  m_Name: Extraction Pad
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -10028,7 +10135,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerInteractor
   interactAction: {fileID: 7717468167806264249, guid: 06d226adefd69e840a89ed7e1fe9d02c, type: 3}
-  scanRadius: 12
+  scanRadius: 40
   interactableMask:
     serializedVersion: 2
     m_Bits: 2048

@@ -12,8 +12,11 @@ public class PlayerInputManager : MonoBehaviour
     [SerializeField] private string weaponSwapActionName;
     [SerializeField] private string throwActionName;
     [SerializeField] private string stimActionName = "Stim";
+    [SerializeField] private string mapActionName = "Map";
 
 
+    [Tooltip("Off = press once to open, again to close. For the settings menu.")]
+    [SerializeField] private bool holdForMap = true;
 
 
     private PlayerAimController aimController;
@@ -28,6 +31,8 @@ public class PlayerInputManager : MonoBehaviour
     private InputAction scrollAction;
     private InputAction throwAction;
     private InputAction stimAction;
+    private InputAction mapAction;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
 
     bool aimingPressed;
@@ -57,6 +62,8 @@ public class PlayerInputManager : MonoBehaviour
         scrollAction = playerInput.actions[weaponSwapActionName];  
         throwAction = playerInput.actions[throwActionName];
         stimAction = playerInput.actions[stimActionName];
+        mapAction = playerInput.actions[mapActionName];
+
     }
 
     void ReadInput()
@@ -72,15 +79,17 @@ public class PlayerInputManager : MonoBehaviour
     void Update()
     {
         ReadInput();
-
+        ReadMap();
+        
         if(reloadPressed)
             combatController.SetReload();
         
         if(stimPressed)
             combatController.SetStim();
-            
+
+        bool mapOpen = combatController.currentState == CombatState.UsingMap;
         if (combatController.currentState != CombatState.Throwing)
-            aimController.Aim(aimingPressed || firePressed,mousePosition);
+            aimController.Aim((aimingPressed || firePressed) && !mapOpen, mousePosition);
         combatController.SetFire(firePressed);
 
         if(scroll.y != 0)
@@ -90,6 +99,18 @@ public class PlayerInputManager : MonoBehaviour
             aimController.RotateTowardsCursor(mousePosition);
         
         combatController.SetThrowHeld(throwPressed);
+    }
+
+    void ReadMap()
+    {
+        if (!holdForMap)
+        {
+            if (mapAction.WasPressedThisFrame()) combatController.SetMap(!combatController.WantsMap);
+            return;
+        }
+
+        if (mapAction.WasPressedThisFrame()) combatController.SetMap(true);
+        else if (!mapAction.IsPressed()) combatController.SetMap(false);
     }
 
     public InputAction GetMousePosition()

@@ -13,6 +13,7 @@ public class RestorePowerObjective : MissionObjective
     [Header("Generators")]
     [SerializeField] List<GeneratorTarget> targets = new List<GeneratorTarget>();
 
+    public IReadOnlyList<GeneratorTarget> Targets => targets;
     int on;
 
     public int On => on;

@@ -59,6 +59,8 @@ public class PlayerAnimationsManager : MonoBehaviour
     private static readonly int ThrowRaiseHash = Animator.StringToHash("ThrowRaise");
     private static readonly int ThrowHash      = Animator.StringToHash("Throw");
     private static readonly int StimHash = Animator.StringToHash("Stim");
+    private static readonly int MapOpenHash = Animator.StringToHash("MapOpen");
+
     #endregion
 
     #region Unity Lifecycle
@@ -161,29 +163,48 @@ public class PlayerAnimationsManager : MonoBehaviour
 
     #endregion
 
-    #endregion
+        #region Throw Related Methods
 
-/// <summary>Starts the grenade RAISE animation (held at over-shoulder by the Animator).</summary>
-    public void TriggerThrowRaise()
-    {
-        animator.ResetTrigger(CancelActionHash); // if you added CancelAction for reload interrupts
-        SetRightHandIK(0f);   // right arm animation-driven for the throw
-        animator.SetTrigger(ThrowRaiseHash);
-    }
- 
-    /// <summary>Commits the THROW (plays the throw clip out of the hold).</summary>
-    public void TriggerThrow() => animator.SetTrigger(ThrowHash);
+        public void TriggerThrowRaise()
+            {
+                animator.ResetTrigger(CancelActionHash); // if you added CancelAction for reload interrupts
+                SetRightHandIK(0f);   // right arm animation-driven for the throw
+                animator.SetTrigger(ThrowRaiseHash);
+            }
+        
+            /// <summary>Commits the THROW (plays the throw clip out of the hold).</summary>
+        public void TriggerThrow() => animator.SetTrigger(ThrowHash);
+
+        #endregion
+    
+        #region Stim Related Methods
 
         // Only the left hand leaves the gun, the right one keeps holding it
-    public void TriggerStim()
-    {
-        animator.ResetTrigger(CancelActionHash);
-        SetLeftHandIK(0f);
-        animator.SetTrigger(StimHash);
-    }
+        public void TriggerStim()
+        {
+            animator.ResetTrigger(CancelActionHash);
+            SetLeftHandIK(0f);
+            animator.SetTrigger(StimHash);
+        }
 
-    public void EndStim() => SetLeftHandIK(1f);
+        public void EndStim() => SetLeftHandIK(1f);
 
+        #endregion
+    
+        #region Map Related Methods
+
+        // The left wrist comes up, the right hand keeps the gun
+        public void SetMapOpen(bool open)
+        {
+            animator.SetBool(MapOpenHash, open);
+            SetLeftHandIK(open ? 0f : 1f);
+        }
+
+        #endregion
+    #endregion
+    
+
+    
     #region Animation Events
 
         #region Reload
@@ -324,7 +345,7 @@ public class PlayerAnimationsManager : MonoBehaviour
 
     #endregion
    
-   #region Throw
+        #region Throw
  
     /// <summary>
     /// Throw RELEASE frame — the hand lets go. Tell the combat controller to
@@ -393,7 +414,8 @@ public class PlayerAnimationsManager : MonoBehaviour
             combatController.currentState == CombatState.Reloading ||
             combatController.currentState == CombatState.SwitchingWeapon ||
             combatController.currentState == CombatState.Throwing ||
-            combatController.currentState == CombatState.UsingStim;
+            combatController.currentState == CombatState.UsingStim ||
+            combatController.currentState == CombatState.UsingMap;
             
         float target  = actionActive ? 1f : 0f;
         float current = animator.GetLayerWeight(actionsLayerIndex);

@@ -12,7 +12,8 @@ public enum CombatState
     Reloading,
     SwitchingWeapon,
     Throwing,
-    UsingStim
+    UsingStim,
+    UsingMap
 }
 
 public class PlayerCombatController : MonoBehaviour
@@ -35,6 +36,9 @@ public class PlayerCombatController : MonoBehaviour
     private PlayerInputManager inputManager;
     private PlayerAnimationsManager animationsManager;
 
+    private bool wantsMap;
+    public bool WantsMap => wantsMap;
+    public void SetMap(bool open) => wantsMap = open;
 
     private bool wantsToShoot;
     private bool reloadPressed;
@@ -125,19 +129,21 @@ public class PlayerCombatController : MonoBehaviour
     {
         switch (currentState)
         {
-            case CombatState.None:            SetState(CombatState.Idle); break;
-            case CombatState.Idle:            HandleIdle();               break;
-            case CombatState.Shooting:        HandleShooting();           break;
-            case CombatState.Reloading:       HandleReloading();          break;
-            case CombatState.SwitchingWeapon: /* locked */                break;
-            case CombatState.Throwing:        HandleThrowing();           break;
-            case CombatState.UsingStim:       HandleStim();               break;
+            case CombatState.None:            SetState(CombatState.Idle);                               break;
+            case CombatState.Idle:            HandleIdle();                                             break;
+            case CombatState.Shooting:        HandleShooting();                                         break;
+            case CombatState.Reloading:       HandleReloading();                                        break;
+            case CombatState.SwitchingWeapon: /* locked */                                              break;
+            case CombatState.Throwing:        HandleThrowing();                                         break;
+            case CombatState.UsingStim:       HandleStim();                                             break;
+            case CombatState.UsingMap:        if (!wantsMap) SetState(CombatState.Idle);                break;
         }
     }
 
     private void HandleIdle()
     {
         if (WantsStim()) { SetState(CombatState.UsingStim); return; }
+        if (wantsMap) { SetState(CombatState.UsingMap); return; }
         if (switchPressed)      { BeginSwitch(); return; }
         if (ThrowPressedThisFrame() && equipmentManager.HasGrenades()) { BeginThrow(); return; }
         if (reloadPressed)      { SetState(CombatState.Reloading); return; }
@@ -147,6 +153,7 @@ public class PlayerCombatController : MonoBehaviour
     private void HandleShooting()
     {
         if (WantsStim()) { SetState(CombatState.UsingStim); return; }
+        if (wantsMap) { SetState(CombatState.UsingMap); return; }
         if (!wantsToShoot || !aimController.isAiming) { SetState(CombatState.Idle);      return; }
         if (ThrowPressedThisFrame() && equipmentManager.HasGrenades()) { BeginThrow(); return; }
         if (reloadPressed)                            { SetState(CombatState.Reloading); return; }
@@ -221,6 +228,11 @@ public class PlayerCombatController : MonoBehaviour
                 stimUsed = false;
                 animationsManager.TriggerStim();
                 break;
+            
+            case CombatState.UsingMap:
+                activeGun?.ForceStop();
+                animationsManager.SetMapOpen(true);
+                break;
         }
     }
 
@@ -234,6 +246,10 @@ public class PlayerCombatController : MonoBehaviour
 
             case CombatState.UsingStim:
                 animationsManager.EndStim();
+                break;
+
+            case CombatState.UsingMap:
+                animationsManager.SetMapOpen(false);
                 break;
         }
     }
@@ -270,6 +286,10 @@ public class PlayerCombatController : MonoBehaviour
                 animationsManager.AbortAction();   // the stim itself is kept
                 break;
 
+            case CombatState.UsingMap:
+                wantsMap = false;   // has to be pressed again after a hit
+                break;
+
             default:
                 return;   // Idle and Shooting have nothing to cut short
         }
@@ -297,6 +317,7 @@ public class PlayerCombatController : MonoBehaviour
         wasThrowHeldLastFrame   = false;
         wasHoldingFireLastFrame = true;   // require a fresh click after deploying
         stimPressed = false;
+        wantsMap = false;
         animationsManager.AbortAction();
     }
 

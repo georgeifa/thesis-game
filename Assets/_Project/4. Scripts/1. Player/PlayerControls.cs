@@ -13,6 +13,8 @@ public class PlayerControls : MonoBehaviour
     private PlayerInput playerInput;
     private Animator animator;
     private PlayerAimController aimController;
+    private PlayerCombatController combatController;
+
 
     // Movement variables
     private Vector3 playerVelocity;
@@ -41,6 +43,8 @@ public class PlayerControls : MonoBehaviour
     [SerializeField] private float gravityValue = -9.81f;
     [SerializeField] private float sprintMultiplier = 2f;
     [SerializeField] private float aimSpeedMultiplier = .5f;
+
+    private bool MapOpen => combatController.currentState == CombatState.UsingMap;
     
     [Header("Rotation Settings")]
     [SerializeField] private float rotationTimeIdle = 2f;
@@ -59,7 +63,7 @@ public class PlayerControls : MonoBehaviour
         aimController = GetComponent<PlayerAimController>();
         controller = GetComponent<CharacterController>();
         animator = GetComponent<Animator>();
-
+        combatController = GetComponent<PlayerCombatController>();
         InitializeActions();
     }
 
@@ -96,7 +100,7 @@ public class PlayerControls : MonoBehaviour
     void MoveWhileAiming()
     {
         isRunning = false;
-        cachedInput = moveAction.ReadValue<Vector2>();
+        cachedInput = ReadMove();
         
         // Reuse vector to avoid allocation
         cachedMoveDirection.Set(cachedInput.x, 0, cachedInput.y);
@@ -115,7 +119,7 @@ public class PlayerControls : MonoBehaviour
 
     void Move()
     {
-        cachedInput = moveAction.ReadValue<Vector2>();
+        cachedInput = ReadMove();
         
         // Reuse vector to avoid allocation
         cachedMoveDirection.Set(cachedInput.x, 0, cachedInput.y);
@@ -128,7 +132,7 @@ public class PlayerControls : MonoBehaviour
         }
 
         // Jump logic
-        if (Input.GetButtonDown("Jump") && groundedPlayer)
+        if (Input.GetButtonDown("Jump") && groundedPlayer && !MapOpen)
         {
             playerVelocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravityValue);
         }
@@ -171,5 +175,7 @@ public class PlayerControls : MonoBehaviour
             animator.SetFloat(TurnAmountHash, turnAmount, 0.1f, Time.deltaTime);
         }
     }
+
+    private Vector2 ReadMove() => MapOpen ? Vector2.zero : moveAction.ReadValue<Vector2>();
     
 }

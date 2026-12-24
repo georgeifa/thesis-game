@@ -12,6 +12,8 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
 {
     [Header("Info")]
     public string displayName = "Objective";
+    [Tooltip("Shown on the map.")]
+    public Sprite mapIcon;
     [TextArea(1, 2)] public string description;
 
     [Tooltip("Verb shown on the interact prompt. Falls back to the display name if blank.")]
@@ -61,7 +63,7 @@ public abstract class MissionObjective : MonoBehaviour, IInteractable
         // Short text for the HUD, like 3/12. Empty = nothing worth counting.
     public bool IsComplete => State == ObjectiveState.Completed;
     public bool IsResolved => State == ObjectiveState.Completed || State == ObjectiveState.Failed;
-
+    public bool CantBeDone => State == ObjectiveState.Failed || (State == ObjectiveState.Locked && prerequisite.CantBeDone);
     // 0-1. What the HUD draws. Means something different per subclass.
     public abstract float Progress { get; }
         // Short text for the HUD, like 3/12. Empty = nothing worth counting.

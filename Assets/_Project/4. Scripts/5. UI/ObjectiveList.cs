@@ -31,7 +31,7 @@ public class ObjectiveList : MonoBehaviour
         for (int i = 0; i < rows.Count; i++)
         {
             MissionObjective o = shown[i];
-            ObjectiveState state = CantBeDone(o) ? ObjectiveState.Failed : o.State;
+            ObjectiveState state = o.CantBeDone ? ObjectiveState.Failed : o.State;
             rows[i].Show(o.displayName, ProgressOf(o), state);
         }
 
@@ -74,14 +74,6 @@ public class ObjectiveList : MonoBehaviour
 
         extractionRow.Show(title, pad.Timer > 0f ? Clock(pad.Timer) : "",
             pad.State == PadState.Locked ? ObjectiveState.Locked : ObjectiveState.Active);
-    }
-
-    // Locked behind something that failed stays Locked for the whole mission.
-    // For the player that's failed too, not "later".
-    bool CantBeDone(MissionObjective o)
-    {
-        if (o.State == ObjectiveState.Failed) return true;
-        return o.State == ObjectiveState.Locked && CantBeDone(o.prerequisite);
     }
 
     string ProgressOf(MissionObjective o)

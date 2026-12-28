@@ -10,7 +10,8 @@ using UnityEngine.UI;
 // is in the UsingMap state. The crosshair stays in the middle and the map
 // moves under it.
 //
-// It also holds the waypoint, since this is the only place that sets it.
+// It also owns the waypoint: sets it, clears it on arrival, and points it at
+// the pad when it's time to leave.
 [RequireComponent(typeof(MapSketch))]
 public class MapPanel : MonoBehaviour
 {
@@ -61,8 +62,13 @@ public class MapPanel : MonoBehaviour
     [Tooltip("How close the crosshair has to be to an icon to snap to it.")]
     [SerializeField] float snapDistance = 16f;
 
+    [Header("Waypoint")]
+    [Tooltip("The waypoint is cleared once the player is this close.")]
+    [SerializeField] float arriveDistance = 5f;
+
     public bool HasWaypoint { get; private set; }
     public Vector3 Waypoint { get; private set; }
+    public bool IsOpen => isOpen;
 
     readonly List<Image> icons = new List<Image>();
     int usedIcons;
@@ -74,6 +80,9 @@ public class MapPanel : MonoBehaviour
     bool keysReleased;
     CursorLockMode oldLockMode;
     Vector2 oldMousePosition;
+
+    bool sentToPad;
+    PadState lastPadState;
 
     // what the crosshair is on this frame
     string snapName;
@@ -98,6 +107,9 @@ public class MapPanel : MonoBehaviour
             if (open) OnOpen();
             else OnClose();
         }
+
+        PointToPad();
+        CheckArrival();
 
         openAmount = Mathf.MoveTowards(openAmount, isOpen ? 1f : 0f, openSpeed * Time.deltaTime);
         float height = Mathf.Lerp(closedHeight, openHeight, Mathf.SmoothStep(0f, 1f, openAmount));
@@ -277,6 +289,43 @@ public class MapPanel : MonoBehaviour
     {
         Waypoint = point;
         HasWaypoint = true;
+    }
+
+    // Not as soon as extraction opens - that's after the first objective, and
+    // the arrow would be telling him to leave with the rest unfinished.
+    void PointToPad()
+    {
+        if (!sentToPad && NothingLeftToDo())
+        {
+            sentToPad = true;
+            if (!HasWaypoint) SetWaypoint(pad.transform.position);
+        }
+
+        // The pad only waits so long, so this one replaces whatever was set.
+        if (pad.State == PadState.Ready && lastPadState != PadState.Ready)
+            SetWaypoint(pad.transform.position);
+
+        lastPadState = pad.State;
+    }
+
+    bool NothingLeftToDo()
+    {
+        MissionManager mission = MissionManager.Instance;
+        if (mission == null || mission.Objectives.Count == 0) return false;
+
+        foreach (MissionObjective o in mission.Objectives)
+            if (!o.IsResolved && !o.CantBeDone) return false;
+
+        return true;
+    }
+
+    void CheckArrival()
+    {
+        if (!HasWaypoint) return;
+
+        Vector3 way = Waypoint - health.transform.position;
+        way.y = 0f;
+        if (way.sqrMagnitude <= arriveDistance * arriveDistance) HasWaypoint = false;
     }
 
     // Moved onto the nearest walkable spot, so it can't end up inside a wall.

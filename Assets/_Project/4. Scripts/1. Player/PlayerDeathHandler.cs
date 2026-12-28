@@ -63,7 +63,7 @@ public class PlayerDeathHandler : MonoBehaviour
         controller = GetComponent<CharacterController>();
         animator   = GetComponent<Animator>();
         interactor = GetComponent<PlayerInteractor>();
-        recovery = GetComponent<PlayerRecovery>();
+        recovery   = GetComponent<PlayerRecovery>();
 
     }
 
@@ -74,11 +74,13 @@ public class PlayerDeathHandler : MonoBehaviour
         if (health != null) health.OnDeath -= Die;
     }
 
+#if UNITY_EDITOR
     private void Update()
     {
         if (enableDebugDamage && Input.GetKeyDown(debugDamageKey))
             DebugDamageFromCursor();
     }
+#endif
 
     #region Death
 
@@ -188,6 +190,10 @@ public class PlayerDeathHandler : MonoBehaviour
 
     #endregion
 
+    #region Debug Damage
+
+    #if UNITY_EDITOR
+
     // Fakes a hit from the cursor's ground position so the death force can be
     // tuned before enemies deal damage.
     private void DebugDamageFromCursor()
@@ -203,4 +209,8 @@ public class PlayerDeathHandler : MonoBehaviour
 
         health.TakeDamage(debugDamageAmount, hitFrom,debugStuggerAmount);
     }
+
+    #endif
+
+    #endregion
 }

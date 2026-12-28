@@ -87,9 +87,8 @@ public class PlayerInputManager : MonoBehaviour
         if(stimPressed)
             combatController.SetStim();
 
-        bool mapOpen = combatController.currentState == CombatState.UsingMap;
         if (combatController.currentState != CombatState.Throwing)
-            aimController.Aim((aimingPressed || firePressed) && !mapOpen, mousePosition);
+            aimController.Aim((aimingPressed || firePressed) && !combatController.IsRooted, mousePosition);
         combatController.SetFire(firePressed);
 
         if(scroll.y != 0)

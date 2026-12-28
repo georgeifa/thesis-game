@@ -39,6 +39,8 @@ public class MissionManager : MonoBehaviour
 
     bool warnedFirst;
     bool warnedFinal;
+    bool extracting;
+
 
     void Awake()
     {
@@ -88,8 +90,11 @@ public class MissionManager : MonoBehaviour
 
         float dt = Time.deltaTime;
 
-        TimeLeft -= dt;
-        CheckWarnings();
+        if (!extracting)
+        {
+            TimeLeft -= dt;
+            CheckWarnings();
+        }
 
         foreach (MissionObjective o in objectives)
             o.Tick(dt);
@@ -104,6 +109,8 @@ public class MissionManager : MonoBehaviour
             EndMission("OUT OF TIME");
         }
     }
+
+    public void BeginExtraction() => extracting = true;
 
     void CheckWarnings()
     {

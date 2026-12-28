@@ -101,7 +101,9 @@ public class ExtractionPad : MonoBehaviour, IInteractable
                 {
                     Apply(PadState.Teleporting);
                     Timer = teleportTime;
-                    onTeleportStart?.Invoke();
+                    playerHealth.SetInvulnerable(true);
+                    player.GetComponent<PlayerCombatController>().StartExtraction();
+                    m.BeginExtraction();
                     break;
                 }
 

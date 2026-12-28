@@ -14,9 +14,13 @@ public static class ScreenEdge
         Vector2 half = centre - Vector2.one * (margin * Screen.height);
 
         Vector2 dir = (Vector2)p - centre;
-        if (p.z < 0f) dir = -dir;   // points behind the camera come out mirrored
 
-        bool onScreen = p.z > 0f && Mathf.Abs(dir.x) <= half.x && Mathf.Abs(dir.y) <= half.y;
+        // Points behind a perspective camera come out mirrored. An orthographic
+        // one doesn't do that, and with ours half the map is behind it.
+        bool behind = p.z < 0f && !cam.orthographic;
+        if (behind) dir = -dir;
+
+        bool onScreen = !behind && Mathf.Abs(dir.x) <= half.x && Mathf.Abs(dir.y) <= half.y;
 
         if (!onScreen)
         {

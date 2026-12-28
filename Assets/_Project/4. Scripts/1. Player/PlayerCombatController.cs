@@ -13,7 +13,8 @@ public enum CombatState
     SwitchingWeapon,
     Throwing,
     UsingStim,
-    UsingMap
+    UsingMap,
+    Extracting
 }
 
 public class PlayerCombatController : MonoBehaviour
@@ -39,6 +40,9 @@ public class PlayerCombatController : MonoBehaviour
     private bool wantsMap;
     public bool WantsMap => wantsMap;
     public void SetMap(bool open) => wantsMap = open;
+
+    public bool IsRooted => currentState == CombatState.UsingMap
+                         || currentState == CombatState.Extracting;
 
     private bool wantsToShoot;
     private bool reloadPressed;
@@ -232,6 +236,10 @@ public class PlayerCombatController : MonoBehaviour
             case CombatState.UsingMap:
                 activeGun?.ForceStop();
                 animationsManager.SetMapOpen(true);
+                break;
+
+            case CombatState.Extracting:
+                activeGun?.ForceStop();
                 break;
         }
     }
@@ -576,6 +584,16 @@ public class PlayerCombatController : MonoBehaviour
 
         stimUsed = true;
         recovery.UseStim();
+    }
+
+#endregion
+
+#region Extraction
+
+    public void StartExtraction()
+    {
+        InterruptAction();   // drop a half-done reload, throw, stim or map
+        SetState(CombatState.Extracting);
     }
 
 #endregion

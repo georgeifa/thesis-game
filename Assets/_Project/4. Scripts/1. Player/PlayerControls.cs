@@ -43,8 +43,6 @@ public class PlayerControls : MonoBehaviour
     [SerializeField] private float gravityValue = -9.81f;
     [SerializeField] private float sprintMultiplier = 2f;
     [SerializeField] private float aimSpeedMultiplier = .5f;
-
-    private bool MapOpen => combatController.currentState == CombatState.UsingMap;
     
     [Header("Rotation Settings")]
     [SerializeField] private float rotationTimeIdle = 2f;
@@ -132,7 +130,7 @@ public class PlayerControls : MonoBehaviour
         }
 
         // Jump logic
-        if (Input.GetButtonDown("Jump") && groundedPlayer && !MapOpen)
+        if (Input.GetButtonDown("Jump") && groundedPlayer && !combatController.IsRooted)
         {
             playerVelocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravityValue);
         }
@@ -176,6 +174,6 @@ public class PlayerControls : MonoBehaviour
         }
     }
 
-    private Vector2 ReadMove() => MapOpen ? Vector2.zero : moveAction.ReadValue<Vector2>();
+    private Vector2 ReadMove() => combatController.IsRooted ? Vector2.zero : moveAction.ReadValue<Vector2>();
     
 }

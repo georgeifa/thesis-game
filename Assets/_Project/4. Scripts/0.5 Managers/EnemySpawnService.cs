@@ -130,7 +130,7 @@ public class EnemySpawnService : MonoBehaviour
         return v.z > 0f && v.x > -0.1f && v.x < 1.1f && v.y > -0.1f && v.y < 1.1f;
     }
 
-    static float PathLength(NavMeshPath p)
+    public static float PathLength(NavMeshPath p)
     {
         float length = 0f;
         for (int i = 1; i < p.corners.Length; i++)

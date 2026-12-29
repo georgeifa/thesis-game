@@ -188,6 +188,9 @@ public class PlayerDeathHandler : MonoBehaviour
 
     }
 
+        /// <summary>Gone with the pad. Also hides anything the dissolve doesn't cover, like the gun.</summary>
+    public void HideSoldier() => playerVisual.SetActive(false);
+
     #endregion
 
     #region Debug Damage

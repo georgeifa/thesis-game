@@ -123,6 +123,8 @@ public class PlayerControls : MonoBehaviour
         cachedMoveDirection.Set(cachedInput.x, 0, cachedInput.y);
         cachedMoveDirection = cachedMoveDirection.ToIso();
 
+        if (walkTarget.HasValue) cachedMoveDirection = DirectionToTarget();
+
         if (cachedMoveDirection != Vector3.zero)
         {
             float finalRotationTime = sprintAction.IsPressed() ? rotationTimeRunning : rotationTimeIdle;
@@ -143,7 +145,7 @@ public class PlayerControls : MonoBehaviour
         // Combine movements
         Vector3 finalMove = (cachedMoveDirection * finalSpeed) + (playerVelocity.y * Vector3.up);
 
-        isWalking = cachedInput.x != 0 || cachedInput.y != 0;
+        isWalking = cachedMoveDirection != Vector3.zero;
         isRunning = sprintAction.IsPressed() && isWalking;
 
         controller.Move(finalMove * Time.deltaTime);
@@ -175,5 +177,27 @@ public class PlayerControls : MonoBehaviour
     }
 
     private Vector2 ReadMove() => combatController.IsRooted ? Vector2.zero : moveAction.ReadValue<Vector2>();
+
+    #region Walking To Extraction Pad
+
+    // Set by the extraction pad. He walks there by himself.
+    private Vector3? walkTarget;
+    public bool Arrived => walkTarget == null;
+    public void WalkTo(Vector3 point) => walkTarget = point;
+
+    private Vector3 DirectionToTarget()
+    {
+        Vector3 way = walkTarget.Value - transform.position;
+        way.y = 0f;
+
+        if (way.magnitude < 0.15f)
+        {
+            walkTarget = null;
+            return Vector3.zero;
+        }
+        return way.normalized;
+    }
+
+    #endregion
     
 }

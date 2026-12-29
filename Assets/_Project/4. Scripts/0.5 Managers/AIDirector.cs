@@ -26,6 +26,8 @@ public class AIDirector : MonoBehaviour
     [SerializeField] EnemySpawnService spawner;
     [SerializeField] PlayerHealthManager playerHealth;
     [SerializeField] PlayerDeathHandler playerDeath;
+    [SerializeField] ExtractionPad pad;
+
 
     [Header("Budget")]
     [Tooltip("Cost allowed at mission start. Roughly enemies x 1.8 with the default mix.")]
@@ -42,6 +44,8 @@ public class AIDirector : MonoBehaviour
     [SerializeField] float countRadius = 40f;
     [Tooltip("Never more Director enemies alive than this, whatever the budget says.")]
     [SerializeField] int maxDirectorEnemies = 25;
+    [Tooltip("Extra budget from calling the pad until he's gone.")]
+    [SerializeField] float finaleBonus = 10f;
 
     [Header("Spawning")]
     [SerializeField] float minSpawnInterval = 3f;
@@ -60,6 +64,8 @@ public class AIDirector : MonoBehaviour
     [SerializeField] float tendInterval = 2f;
     [Tooltip("Lost reinforcements search spots within this distance of the last known position, instead of all standing on it.")]
     [SerializeField] float searchRadius = 12f;
+    [Tooltip("While Engaged, ones further away than this that aren't fighting are taken back.")]
+    [SerializeField] float leftBehindDistance = 60f;
 
     [Header("Mix")]
     [SerializeField] int bagSize = 10;
@@ -93,6 +99,9 @@ public class AIDirector : MonoBehaviour
 
     readonly List<EnemyScriptableObject> bag = new List<EnemyScriptableObject>();
     readonly List<Enemy> sent = new List<Enemy>();
+
+     bool Finale => pad != null
+        && (pad.State == PadState.Malfunction || pad.State == PadState.Ready);
 
     #region Lifecycle
 
@@ -228,7 +237,7 @@ public class AIDirector : MonoBehaviour
         MissionManager m = MissionManager.Instance;
         if (m == null) return 0f;
 
-        float bonus = 0f;
+        float bonus = Finale ? finaleBonus : 0f;
         foreach (MissionObjective o in m.Objectives)
             if (o.State == ObjectiveState.Active) bonus += o.directorBudgetBonus;
 
@@ -265,7 +274,7 @@ public class AIDirector : MonoBehaviour
                 break;
 
             case DirectorState.BuildUp:
-                if (Intensity >= peakThreshold) SetState(DirectorState.Peak);
+                if (Intensity >= peakThreshold && !Finale) SetState(DirectorState.Peak);
                 break;
 
             case DirectorState.Peak:
@@ -277,6 +286,11 @@ public class AIDirector : MonoBehaviour
                 // Booth's "Peak Fade": the quiet doesn't start counting until
                 // intensity has come back down out of the peak range. Ending
                 // Relax while it's still high would go straight back to Peak.
+                if (Finale)   // no quiet at the climax
+                {
+                    SetState(DirectorState.BuildUp);
+                    break;
+                }
                 if (Intensity < peakThreshold) stateTimer -= Time.deltaTime;
                 if (stateTimer <= 0f) SetState(DirectorState.BuildUp);
                 break;
@@ -319,6 +333,9 @@ public class AIDirector : MonoBehaviour
                    || State == DirectorState.Peak
                    || State == DirectorState.Sweep;
         if (!spawns) return;
+
+                // Never at a player who's in the drop pod
+        if (playerHealth != null && playerHealth.IsDead) return;
 
         spawnTimer -= Time.deltaTime;
         if (spawnTimer > 0f) return;
@@ -467,18 +484,23 @@ public class AIDirector : MonoBehaviour
         spawner.GetDirectorEnemies(sent);
 
         bool covert = AlertState.Current == AlertTier.Covert;
+        bool engaged = AlertState.Current == AlertTier.Engaged;
+
         Vector3 target = LastKnownPosition();
 
         foreach (Enemy e in sent)
         {
             if (e.IsFighting) continue;
 
-            if (covert)
+            float away = Vector3.Distance(e.transform.position, spawner.Player.position);
+            bool leftBehind = engaged && away > leftBehindDistance;
+
+            if (covert || leftBehind)
             {
                 if (spawner.IsHiddenFromPlayer(e.transform.position))
                 {
                     e.Despawn();
-                    DirectorLog.Event($"withdraw {e.name}");
+                    DirectorLog.Event($"{(covert ? "withdraw" : "left behind")} {e.name}");
                 }
             }
             // Idle or Patrol: it has no home to walk to, so it's just standing there.

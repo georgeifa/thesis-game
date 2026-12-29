@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.Events;
 
 public enum PadState { Locked, Idle, Malfunction, Ready, Teleporting }
@@ -14,6 +15,7 @@ public enum PadState { Locked, Idle, Malfunction, Ready, Teleporting }
 // or not the player is standing there. The pad is doing the work, not the
 // player. So you activate it, go and fight somewhere else, and come back - and
 // the return trip is the tense part instead of the standing.
+[RequireComponent(typeof(RespawnSequence))]
 public class ExtractionPad : MonoBehaviour, IInteractable
 {
     [Header("Timing")]
@@ -21,11 +23,16 @@ public class ExtractionPad : MonoBehaviour, IInteractable
     [SerializeField] float malfunctionTime = 45f;
     [Tooltip("How long it stays Ready with nobody on it before dropping back to Idle.")]
     [SerializeField] float readyWindow = 30f;
-    [Tooltip("Once this starts it can't be cancelled.")]
-    [SerializeField] float teleportTime = 3f;
+    [Tooltip("He walks to the middle first. If something's in the way it starts after this long anyway.")]
+    [SerializeField] float maxWalkTime = 4f;
 
     [Header("Zone")]
     [SerializeField] float radius = 5f;
+
+    [Header("Force field")]
+    [Tooltip("Keeps enemies out during the teleport. Disabled until then.")]
+    [SerializeField] NavMeshObstacle barrier;
+    [SerializeField] LayerMask enemyMask;
 
     [Header("Prompt")]
     [SerializeField] string activatePrompt = "CALL EXTRACTION";
@@ -45,6 +52,13 @@ public class ExtractionPad : MonoBehaviour, IInteractable
 
     Transform player;
     PlayerHealthManager playerHealth;
+    PlayerCombatController combat;
+    PlayerControls movement;
+    PlayerDeathHandler soldier;
+    RespawnSequence sequence;
+
+    bool fieldUp;      // he's in the middle and the effect is running
+    float walkUntil;
 
     public PadState State { get; private set; } = PadState.Locked;
 
@@ -53,6 +67,8 @@ public class ExtractionPad : MonoBehaviour, IInteractable
     public float Timer { get; private set; }
 
     public string Prompt => activatePrompt;
+    public Vector3 PromptPosition => transform.position;
+    public bool IsAvailable => State == PadState.Idle;
 
     void Start()
     {
@@ -67,6 +83,10 @@ public class ExtractionPad : MonoBehaviour, IInteractable
 
         player = m.Player;
         playerHealth = player.GetComponent<PlayerHealthManager>();
+        combat = player.GetComponent<PlayerCombatController>();
+        movement = player.GetComponent<PlayerControls>();
+        soldier = player.GetComponent<PlayerDeathHandler>();
+        sequence = GetComponent<RespawnSequence>();
 
         Apply(PadState.Locked);
     }
@@ -75,6 +95,10 @@ public class ExtractionPad : MonoBehaviour, IInteractable
     {
         MissionManager m = MissionManager.Instance;
         if (m == null || !m.IsRunning) return;
+
+        // Everyone on the map hears it, and they don't forget
+        if (State == PadState.Malfunction || State == PadState.Ready)
+            AlertState.Sustain(AlertTier.Engaged);
 
         switch (State)
         {
@@ -99,11 +123,7 @@ public class ExtractionPad : MonoBehaviour, IInteractable
             case PadState.Ready:
                 if (PlayerOnPad())
                 {
-                    Apply(PadState.Teleporting);
-                    Timer = teleportTime;
-                    playerHealth.SetInvulnerable(true);
-                    player.GetComponent<PlayerCombatController>().StartExtraction();
-                    m.BeginExtraction();
+                    TakePlayer(m);
                     break;
                 }
 
@@ -112,18 +132,64 @@ public class ExtractionPad : MonoBehaviour, IInteractable
                 break;
 
             case PadState.Teleporting:
-                // Committed. Stepping off doesn't cancel it, and dying doesn't
-                // either - GameManager.EndRun guards re-entry, so whichever
-                // ending lands first is the one that counts.
+                if (!fieldUp)
+                {
+                    if (movement.Arrived || Time.time > walkUntil) StartTeleport();
+                    break;
+                }
+
+                // Nothing can stop it now - he can't move, act or be hurt.
                 Timer -= Time.deltaTime;
                 if (Timer <= 0f)
                 {
+                    soldier.HideSoldier();
                     m.CompleteExtraction();
                     enabled = false;   // the pad's job is done
                 }
                 break;
         }
     }
+
+    #region Leaving
+
+    // Safe and out of his hands from here, like the drop. He walks to the
+    // middle, because that's what the effect is built around.
+    void TakePlayer(MissionManager m)
+    {
+        Apply(PadState.Teleporting);
+
+        playerHealth.SetInvulnerable(true);
+        combat.StartExtraction();
+        m.BeginExtraction();
+
+        movement.WalkTo(transform.position);
+        walkUntil = Time.time + maxWalkTime;
+    }
+
+    void StartTeleport()
+    {
+        fieldUp = true;
+        Timer = sequence.Duration;
+
+        ClosePad();
+        sequence.SetDissolveRenderers(soldier.GetVisualRenderers());
+        sequence.PlayReverse();
+        onTeleportStart?.Invoke();
+    }
+
+    // Same rule as the drop pod: whatever is under it doesn't survive.
+    void ClosePad()
+    {
+        foreach (Collider hit in Physics.OverlapSphere(transform.position, radius, enemyMask))
+        {
+            Enemy enemy = hit.GetComponentInParent<Enemy>();
+            if (enemy != null) enemy.TakeDamage(9999, transform.position, 100f);
+        }
+
+        barrier.enabled = true;
+    }
+
+    #endregion
 
     bool PlayerOnPad()
     {
@@ -136,9 +202,6 @@ public class ExtractionPad : MonoBehaviour, IInteractable
         d.y = 0f;
         return d.sqrMagnitude <= radius * radius;
     }
-
-    public bool IsAvailable => State == PadState.Idle;
-    public Vector3 PromptPosition => transform.position;
 
     public bool CanInteract() => IsAvailable && PlayerOnPad();
 

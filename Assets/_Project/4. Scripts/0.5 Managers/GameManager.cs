@@ -37,7 +37,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private int startingLives = 4;
 
     [Header("Deployment")]
-    [SerializeField] private Transform spawnPoint;
+    [SerializeField] private LandingSpot landingSpot;
     [SerializeField] private DropPod dropPodPrefab;
     [Tooltip("Pause after death before the reinforcement launches.")]
     [SerializeField] private float launchDelay = 1.5f;
@@ -148,9 +148,15 @@ public class GameManager : MonoBehaviour
     private IEnumerator DeployAfterDelay()
     {
         yield return new WaitForSeconds(launchDelay);
+        if (IsGameOver) yield break;   // the clock ran out while he was down
 
-        Vector3 pos = spawnPoint != null ? spawnPoint.position : Vector3.zero;
-        Quaternion rot = spawnPoint != null ? spawnPoint.rotation : Quaternion.identity;
+        Vector3 body = player.transform.position;   // still where he fell
+        Vector3 pos = landingSpot.Near(body);
+
+        Vector3 toBody = body - pos;
+        toBody.y = 0f;
+        Quaternion rot = toBody.sqrMagnitude > 0.01f
+            ? Quaternion.LookRotation(toBody) : Quaternion.identity;
 
         DropPod pod = Instantiate(dropPodPrefab);
         pod.SetDissolveTargets(player.GetVisualRenderers());

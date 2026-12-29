@@ -5,6 +5,7 @@ using UnityEngine;
 /// <summary>
 /// The materialisation phase of a deployment: the force-field effect around
 /// the pod and the character's dissolve-in, both scaled to one duration.
+/// The extraction pad uses the same thing backwards.
 /// </summary>
 public class RespawnSequence : MonoBehaviour
 {
@@ -28,6 +29,8 @@ public class RespawnSequence : MonoBehaviour
     private Renderer[] dissolveRenderers;
     private MaterialPropertyBlock propertyBlock;
 
+    public float Duration => sequenceDuration;
+
     /// <summary>Renderers using the materializing shader. Wired at runtime — the player is a scene object.</summary>
     public void SetDissolveRenderers(Renderer[] renderers) => dissolveRenderers = renderers;
 
@@ -42,6 +45,9 @@ public class RespawnSequence : MonoBehaviour
         StartCoroutine(Sequence(onStarted, onComplete));
     }
 
+    /// <summary>The same effect for leaving: the soldier dissolves out.</summary>
+    public void PlayReverse() => StartCoroutine(ReverseSequence());
+
     private IEnumerator Sequence(Action onStarted, Action onComplete)
     {
         // Hide first, THEN announce, so the soldier is never solid for a frame.
@@ -49,15 +55,28 @@ public class RespawnSequence : MonoBehaviour
         onStarted?.Invoke();
 
         StartForceField();
+        yield return Dissolve(Hidden, Solid);
 
+        onComplete?.Invoke();
+    }
+
+    private IEnumerator ReverseSequence()
+    {
+        // The force field still plays forwards. Particles don't run backwards,
+        // and its countdown fits leaving just as well.
+        StartForceField();
+        yield return Dissolve(Solid, Hidden);
+    }
+
+    private IEnumerator Dissolve(float from, float to)
+    {
         for (float t = 0f; t < sequenceDuration; t += Time.deltaTime)
         {
-            SetDissolve(Mathf.Lerp(Hidden, Solid, t / sequenceDuration));
+            SetDissolve(Mathf.Lerp(from, to, t / sequenceDuration));
             yield return null;
         }
 
-        SetDissolve(Solid);
-        onComplete?.Invoke();
+        SetDissolve(to);
     }
 
     // Playing at authored/desired speed makes the effect finish exactly when

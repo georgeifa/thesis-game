@@ -32,6 +32,10 @@ public class PlayerEquipmentManager : MonoBehaviour
     [SerializeField] private Transform Grip;       // follows ref_grip on active gun
     [SerializeField] private Transform Trigger;    // follows ref_trigger on active gun
 
+    [Tooltip("How this model's hand bones are turned compared to the gun's grip points. Belongs to the player model, not the gun.")]
+    [SerializeField] private Vector3 leftHandRotation  = new Vector3(4.617f, -94.864f, -91.451f);
+    [SerializeField] private Vector3 rightHandRotation = new Vector3(-4.586f, -85.162f, 88.573f);
+
     [Header("Scripted Action Attach Point")]
     [SerializeField] private Transform handWeaponSocket; // empty child of the right hand bone
 
@@ -98,8 +102,10 @@ public class PlayerEquipmentManager : MonoBehaviour
     private void Update()
     {
         // Keep IK proxy transforms snapped to the active gun's reference points
-        if (gripRef    != null) Grip.SetPositionAndRotation(gripRef.position, gripRef.rotation);
-        if (triggerRef != null) Trigger.SetPositionAndRotation(triggerRef.position, triggerRef.rotation);
+        if (gripRef != null)
+            Grip.SetPositionAndRotation(gripRef.position, gripRef.rotation * Quaternion.Euler(leftHandRotation));
+        if (triggerRef != null)
+            Trigger.SetPositionAndRotation(triggerRef.position, triggerRef.rotation * Quaternion.Euler(rightHandRotation));
     }
 
     // ─────────────────────────────────────────────

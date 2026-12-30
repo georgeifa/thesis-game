@@ -50,6 +50,13 @@ public class PlayerAnimationsManager : MonoBehaviour
     private GameObject heldThrowableInstance;
 
 
+    [Tooltip("Slower, for the hand coming back from the map. 4 = a quarter of a second.")]
+    [SerializeField] private float mapBlendSpeed = 4f;
+
+    private float leftHandSpeed;
+    private float layerSpeed;
+
+
     // Animator parameter hashes
     private static readonly int ReloadHash = Animator.StringToHash("Reload");
     private static readonly int StowHash   = Animator.StringToHash("Stow");
@@ -193,12 +200,15 @@ public class PlayerAnimationsManager : MonoBehaviour
     
         #region Map Related Methods
 
-        // The left wrist comes up, the right hand keeps the gun
-        public void SetMapOpen(bool open)
-        {
-            animator.SetBool(MapOpenHash, open);
-            SetLeftHandIK(open ? 0f : 1f);
-        }
+    public void SetMapOpen(bool open)
+    {
+        animator.SetBool(MapOpenHash, open);
+        SetLeftHandIK(open ? 0f : 1f);
+
+        // after SetLeftHandIK, which goes back to the normal speed
+        leftHandSpeed = mapBlendSpeed;
+        layerSpeed = mapBlendSpeed;
+    }
 
         #endregion
     #endregion
@@ -416,11 +426,15 @@ public class PlayerAnimationsManager : MonoBehaviour
             combatController.currentState == CombatState.Throwing ||
             combatController.currentState == CombatState.UsingStim ||
             combatController.currentState == CombatState.UsingMap;
+
+                // everything but the map blends at the normal speed
+        if (actionActive && combatController.currentState != CombatState.UsingMap)
+            layerSpeed = layerBlendSpeed;
             
         float target  = actionActive ? 1f : 0f;
         float current = animator.GetLayerWeight(actionsLayerIndex);
         animator.SetLayerWeight(actionsLayerIndex,
-            Mathf.MoveTowards(current, target, Time.deltaTime * layerBlendSpeed));
+            Mathf.MoveTowards(current, target, Time.deltaTime * layerSpeed));
     }
 
     #endregion
@@ -431,7 +445,7 @@ public class PlayerAnimationsManager : MonoBehaviour
     {
         if (leftHandIK == null) return;
         leftHandIK.weight = Mathf.MoveTowards(
-            leftHandIK.weight, leftHandIKTargetWeight, Time.deltaTime * ikBlendSpeed);
+            leftHandIK.weight, leftHandIKTargetWeight, Time.deltaTime * leftHandSpeed);
     }
 
     private void BlendRightHandIK()
@@ -441,10 +455,12 @@ public class PlayerAnimationsManager : MonoBehaviour
             rightHandIK.weight, rightHandIKTargetWeight, Time.deltaTime * ikBlendSpeed);
     }
 
-        private void SetLeftHandIK(float weight)
-        {
-            leftHandIKTargetWeight = weight;
-        }
+    private void SetLeftHandIK(float weight)
+    {
+        leftHandIKTargetWeight = weight;
+        leftHandSpeed = ikBlendSpeed;
+    }
+
     private void SetRightHandIK(float weight) => rightHandIKTargetWeight = weight;
 
     #endregion

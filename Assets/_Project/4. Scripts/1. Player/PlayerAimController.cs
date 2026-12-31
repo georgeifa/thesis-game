@@ -24,11 +24,13 @@ public class PlayerAimController : MonoBehaviour
 
     public bool isAiming = false;
 
-    [SerializeField] private float rotationTimeAim = 2f;
-
+    [Tooltip("Degrees per second.")]
+    [SerializeField] private float turnSpeedAiming = 1080f;
+    
     [Header("Aim Settings")]
     [SerializeField] private Rig aimingRig;
-    [SerializeField] private float aimDuration = .3f;
+    [Tooltip("Seconds to bring the gun up or down.")]
+    [SerializeField] private float raiseTime = 0.15f;    
     [SerializeField] private LayerMask groundMask;
 
 
@@ -67,13 +69,13 @@ public class PlayerAimController : MonoBehaviour
             {
                 RotateTowards(AimGroundPoint);
                 isAiming = true;
-                aimingRig.weight = Mathf.MoveTowards(aimingRig.weight, 1, Time.deltaTime * aimDuration);
+                aimingRig.weight = Mathf.MoveTowards(aimingRig.weight, 1, Time.deltaTime / raiseTime);
             }
         }
-        else if (!transform.forward.Equals(Vector3.forward))
+        else
         {
             isAiming = false;
-            aimingRig.weight = Mathf.MoveTowards(aimingRig.weight, 0, Time.deltaTime * aimDuration);
+            aimingRig.weight = Mathf.MoveTowards(aimingRig.weight, 0, Time.deltaTime / raiseTime);
         }
     }
 
@@ -101,7 +103,8 @@ public class PlayerAimController : MonoBehaviour
         Vector3 direction = targetPoint - transform.position;
         direction.y = 0;
         if (direction.sqrMagnitude > 0.01f)
-            transform.forward = Vector3.Slerp(transform.forward, direction, rotationTimeAim * Time.deltaTime);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                Quaternion.LookRotation(direction), turnSpeedAiming * Time.deltaTime);
         isAiming = true;
 
     }
@@ -122,7 +125,7 @@ public class PlayerAimController : MonoBehaviour
     {
         // Update aim weights
         float targetWeight = isAiming ? 1f : 0f;
-        currentAimWeight = Mathf.MoveTowards(currentAimWeight, targetWeight, Time.deltaTime * aimDuration);
+        currentAimWeight = Mathf.MoveTowards(currentAimWeight, targetWeight, Time.deltaTime / raiseTime);
 
         animator.SetLayerWeight(aimingLayerIndexLower, currentAimWeight);
         animator.SetLayerWeight(aimingLayerIndexUpper, currentAimWeight);

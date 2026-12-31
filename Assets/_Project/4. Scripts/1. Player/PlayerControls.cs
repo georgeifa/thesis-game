@@ -39,14 +39,13 @@ public class PlayerControls : MonoBehaviour
     // Serialized fields
     [Header("Movement Settings")]
     [SerializeField] private float playerSpeed = 2.0f;
-    [SerializeField] private float jumpHeight = 1.0f;
     [SerializeField] private float gravityValue = -9.81f;
     [SerializeField] private float sprintMultiplier = 2f;
     [SerializeField] private float aimSpeedMultiplier = .5f;
     
-    [Header("Rotation Settings")]
-    [SerializeField] private float rotationTimeIdle = 2f;
-    [SerializeField] private float rotationTimeRunning = 1f;
+    [Tooltip("Degrees per second.")]
+    [SerializeField] private float turnSpeedWalking = 720f;
+    [SerializeField] private float turnSpeedRunning = 900f;
 
     // Animation parameter hashes - FOR BETTER OPTIMIZATION
     private static readonly int IsGroundedHash = Animator.StringToHash("isGrounded");
@@ -127,15 +126,11 @@ public class PlayerControls : MonoBehaviour
 
         if (cachedMoveDirection != Vector3.zero)
         {
-            float finalRotationTime = sprintAction.IsPressed() ? rotationTimeRunning : rotationTimeIdle;
-            transform.forward = Vector3.Slerp(transform.forward, cachedMoveDirection, finalRotationTime * Time.deltaTime);
+            float turnSpeed = sprintAction.IsPressed() ? turnSpeedRunning : turnSpeedWalking;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                Quaternion.LookRotation(cachedMoveDirection), turnSpeed * Time.deltaTime);
         }
 
-        // Jump logic
-        if (Input.GetButtonDown("Jump") && groundedPlayer && !combatController.IsRooted)
-        {
-            playerVelocity.y = Mathf.Sqrt(jumpHeight * -2.0f * gravityValue);
-        }
 
         // Apply gravity
         playerVelocity.y += gravityValue * Time.deltaTime;
